@@ -99,7 +99,8 @@ multi-processing capacity than the lower M-series lines, on which the solver wil
 | the 21,020 NCCAs without dependence on one corner cell | | 0.04 s |
 
 `tests/benchmark.sh [OTHER_SOLVER]` reproduces this table (about 4 minutes; with the path to another build of the
-solver as argument, the count-only runs are repeated with it back-to-back).
+solver as argument, the count-only runs are repeated with it back-to-back).  A run from a clean checkout on the same
+machine with every desktop application closed gave 7.9–8.1 s, 71 s and 117 s for the three current-version rows.
 
 About 2 million rules per second on the full class, 4 million on the restricted family.  The search does about two
 nodes per rule (propagation runs to a fixpoint, so almost no branch is a dead end) and some 35 variable assignments
