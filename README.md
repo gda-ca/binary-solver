@@ -29,7 +29,7 @@ classification of the class and the computationally universal rule *Domino*); th
 | `docs/EQUATIONS.md` | the mathematics: table encoding, the number-conservation identity, how identities become equations and checks |
 | `docs/FORMATS.md` | file formats (`.func`, equation text, `CPM1`, metadata JSON, the legacy shard layout of the published catalogue) and the command line |
 | `docs/RESULTS.md` | reproducible counts (147,309,433 NCCAs; the classifier panel; restricted families; neighbourhood subsets); `docs/results/` holds the metadata JSON of the panel run |
-| `tests/` | C++ unit tests of the modules (`tests/run_unit_tests.sh`: grammar, search against brute force with the propagation-fixpoint invariant checked at every node, union–find, classifier compilation), Python tests (`python3 -m unittest discover -s tests`: the generator against the checked-in systems; the built solver against brute force on random small systems with classifiers) and an end-to-end smoke test (`tests/smoke_test.sh`, a few seconds, checks four known family sizes) |
+| `tests/` | C++ unit tests of the modules (`tests/run_unit_tests.sh`: grammar, search against brute force with the propagation-fixpoint invariant checked at every node, union–find, classifier compilation), Python tests (`python3 -m unittest discover -s tests`: the generator against the checked-in systems; the built solver against brute force on random small systems with classifiers) and an end-to-end smoke test (`tests/smoke_test.sh`, a few seconds, checks four known family sizes); `tests/benchmark.sh` times the standard runs of the README |
 
 ## Quick start
 
@@ -97,6 +97,9 @@ multi-processing capacity than the lower M-series lines, on which the solver wil
 | the 31,206,669 NCCAs that keep an isolated live cell static, count only | 18.7–20.1 s | 7.6–7.8 s |
 | all NCCAs classified against the 19-property panel, every rule written (9.9 GB) | 43 s recorded in April (older version, see `docs/RESULTS.md`) | 119 s |
 | the 21,020 NCCAs without dependence on one corner cell | | 0.04 s |
+
+`tests/benchmark.sh [OTHER_SOLVER]` reproduces this table (about 4 minutes; with the path to another build of the
+solver as argument, the count-only runs are repeated with it back-to-back).
 
 About 2 million rules per second on the full class, 4 million on the restricted family.  The search does about two
 nodes per rule (propagation runs to a fixpoint, so almost no branch is a dead end) and some 35 variable assignments
