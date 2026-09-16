@@ -91,9 +91,9 @@ depend on the north-west cell.
 
 ## Performance
 
-All figures are for an **Apple M2 Max** (12 cores, MacBook Pro, otherwise idle), Apple clang 21 with Homebrew
-libomp; the Max chips have much more multi-processing capacity than the lower M-series lines, on which the solver
-will be slower (not tested).
+The table is for an **Apple M2 Max** (12 cores, MacBook Pro, otherwise idle), Apple clang 21 with Homebrew libomp;
+the Max chips have much more multi-processing capacity than the lower M-series lines, on which the solver will be
+slower (not tested).
 
 | run (12 threads) | previous version | current version |
 |---|---|---|
@@ -102,7 +102,9 @@ will be slower (not tested).
 | the 31,206,669 NCCAs that keep an isolated live cell static, count only | 19.7–20.8 s | 3.3–3.4 s |
 | the 21,020 NCCAs without dependence on one corner cell | | 0.02 s |
 
-About 9 million rules per second on the full class.  `tests/benchmark.sh [OTHER_SOLVER]` reproduces this table
+About 9 million rules per second on the full class.  On a second machine — Lenovo laptop, AMD Ryzen 7 PRO 250
+(8 cores, 16 threads), 32 GB, Ubuntu 26.04, GCC 15.2, mains power — the same runs take 19.5 s (full class), 30.9 s
+(panel), 3.7 s (isolated cell static) and 0.01 s.  `tests/benchmark.sh [OTHER_SOLVER]` reproduces this table
 (about a minute; with the path to another build of the solver as argument, the count-only runs are repeated with it
 back-to-back).
 
