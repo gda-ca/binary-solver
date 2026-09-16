@@ -1,0 +1,100 @@
+# binary-solver — exhaustive enumeration of binary cellular-automaton rules from functional identities
+
+`binary-solver` enumerates **all** binary local rules on a finite neighbourhood that satisfy a set of *functional
+identities* — linear relations between values of the unknown rule table — and, while enumerating, classifies every
+solution against any number of further identities, recording the result as a bit mask.  It was written for the
+2D binary Moore-neighbourhood **number-conserving cellular automata** (NCCAs): the number-conservation identity
+compiles to 399 sparse integer equations in 510 Boolean unknowns, and the solver lists all
+**147,309,433** solutions in about a minute on a laptop, writing each rule's 512-bit table together with a mask of
+the symmetry / dependence / monotonicity / microdynamics properties it satisfies.  Everything in this repository is
+generic: any identity of the form "a linear combination of table entries equals a constant" (equalities,
+inequalities `<=`, `>=`, and `!=`) can be used as the base family or as a classifier.
+
+The catalogue produced by this solver is the foundation of the papers on binary Moore NCCAs (the structural
+classification of the class and the computationally universal rule *Domino*); those projects point here.
+
+## Contents
+
+| path | content |
+|---|---|
+| `src/solve_omp_opt.cpp` | the solver (C++23, OpenMP): base identity system + up to 64 classifier systems; parallel depth-first enumeration with propagation; binary output `CPM1` + JSON metadata |
+| `src/solve_omp.cpp` | the earlier baseline (same enumeration, no classifiers, one plain 64-byte record per solution per thread shard); it produced the original 8.8 GB catalogue `worker_*.bin` |
+| `build.sh` | build wrapper (macOS with Homebrew `libomp`, Linux with `g++`) |
+| `tools/generate_functional_equation_system.py` | compiles a `.func` identity file (written with `f(...)`) into a sparse equation system (instantiation over all 2^9 assignments, substitution of fixed values, deduplication) |
+| `tools/catalog.py` | Python reader for both output formats (hex tables, property masks, catalogue indices) |
+| `tools/decode_solutions.py` | text dump of solution files |
+| `identities/` | 67 identity files: the number-conservation identity and the classifier families (symmetries, totalistic classes, monotonicity, permutivity, single-site irrelevance, one-particle / one-hole microdynamics); see `identities/README.md` |
+| `equations/dedup/` | the compiled equation systems of all identities (input of the solver); `simplified_equations.txt` is the NCCA base system (399 rows) |
+| `equations/raw/` | the instantiated equations before deduplication, one block per assignment, for auditing |
+| `docs/EQUATIONS.md` | the mathematics: table encoding, the number-conservation identity, how identities become equations and checks |
+| `docs/FORMATS.md` | file formats (`.func`, equation text, `CPM1`, plain shards, metadata JSON) and the command line |
+| `docs/RESULTS.md` | reproducible counts (147,309,433 NCCAs; the classifier panel; neighbourhood subsets) |
+| `tests/` | generator tests (`pytest`) and an end-to-end smoke test (`tests/smoke_test.sh`, a few seconds) |
+
+## Quick start
+
+```bash
+./build.sh src/solve_omp_opt                       # needs a C++23 compiler with OpenMP (macOS: brew install libomp)
+
+# count all binary Moore number-conserving rules (no output written)
+src/solve_omp_opt --base-property equations/dedup/simplified_equations.txt --count-only
+#   Total base-property solutions: 147309433
+
+# enumerate them and classify each against a panel of properties (one bit per property in every record)
+src/solve_omp_opt --base-property equations/dedup/simplified_equations.txt \
+    --property rot90=equations/dedup/rotation_symmetric_equations.txt \
+    --property bw=equations/dedup/black_white_symmetric_equations.txt \
+    --property monotone=equations/dedup/monotone_equations.txt \
+    --out-file out/ncca.bin                        # + out/ncca.json (counts per property and per exact mask)
+
+# read the result from Python
+python3 -c "import sys; sys.path.insert(0,'tools'); from catalog import *; C=CPM1('out/ncca.bin'); print(len(C)); m,b=C[86056]; print(C.names(m), bits_to_hex(b))"
+
+# compile your own identity into an equation system
+python3 tools/generate_functional_equation_system.py identities/rotation_180.func --skip-rank \
+    --sparse-out my_rot180.txt --raw-out my_rot180_raw.txt --matrix-out my_rot180.csv
+```
+
+Options: `--threads N` (default: all cores), `--spawn-depth D` (search depth below which subtrees become OpenMP
+tasks, default 8), `--report-every K`, `--write-nonzero-masks-only` (keep only rules with at least one property),
+`--metadata-file`.  Combining identities: concatenate their equation files (all use the same variables), e.g.
+`cat simplified_equations.txt independent_a_equations.txt > ncca_no_nw.txt` gives the 21,020 NCCAs that do not
+depend on the north-west cell.
+
+## How it works
+
+1. **Identity → equations** (`tools/generate_functional_equation_system.py`).  A `.func` file declares the
+   variable order (`x y z / t u w / a b c`, the 3×3 window) and identities between values of the unknown rule
+   `f`.  Every identity is instantiated over all assignments of its free variables; each instance is a linear
+   relation between truth-table entries `x_w = f(w)`, `w` = the window read as a 9-bit integer.  Fixed values
+   (`f(0…0)=0`, `f(1…1)=1`) are substituted, duplicates removed.  The NCCA identity (a local flux form of
+   number conservation, see `docs/EQUATIONS.md`) gives 399 equations over the 510 remaining unknowns.
+2. **Enumeration** (`src/solve_omp_opt.cpp`).  A depth-first search assigns the Boolean unknowns in a heuristic
+   order (most constrained first).  Every assignment triggers propagation on the integer rows (each row keeps the
+   sum of its assigned part and the min/max of its unassigned part; a row that can no longer reach its right-hand
+   side prunes, a row that forces a variable assigns it); two-variable affine rows (`x_i = x_j`, `x_i + x_j = 1`)
+   are absorbed before the search into a union–find with parity, and fixed values and implications
+   (`x_i <= x_j`) are propagated the same way.  Above a spawn depth the subtrees are OpenMP tasks, so the search
+   scales linearly with the cores; below it the search is sequential and allocation-free.
+3. **Classification.**  Each additional identity system is compiled once into cheap per-solution checks: fixed
+   values, XOR relations between two variables, implications, and generic rows evaluated directly.  Every leaf
+   (a complete rule) is tested against all of them and written with its 64-bit mask.  Counts per property and
+   per exact mask are accumulated per thread and reported in the JSON metadata.
+4. **Output.**  Per-thread shards are concatenated into one `CPM1` file (header + fixed-size records); the
+   baseline `solve_omp` writes plain 64-byte records (`worker_<t>.bin`).  `tools/catalog.py` reads both.
+
+## Performance
+
+Full enumeration of the 147,309,433 binary Moore NCCAs with a 19-property classifier panel: 43 s on a 12-core
+Apple M-series laptop (recorded in the metadata of `docs/RESULTS.md`; a re-run while writing this file took
+2 min 22 s with count-only, i.e. ≈ 1–2.5 million rules per second depending on the machine's state).  The
+restricted family without dependence on one corner cell (21,020 rules) takes 0.1 s.  Memory is negligible: the
+search state is a few kilobytes per thread.
+
+## Provenance and citation
+
+Developed by Witold Bołt within the *int-solver* research project on binary Moore number-conserving cellular
+automata (2026), with AI assistance (the file headers record which model wrote and which reviewed each solver
+version).  The count 147,309,433 was reproduced with an independently constructed equation system and, in the
+structural paper, recounted exactly from the de Bruijn-graph orientation structure of the class.  If you use the
+solver or the catalogue, please cite the papers listed in `CITATION.cff` (to be updated on publication).  License: MIT.

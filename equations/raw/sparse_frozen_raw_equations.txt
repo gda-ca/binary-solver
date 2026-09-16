@@ -1,0 +1,180 @@
+identity=1 vars=() assignment=()
+f(0, 0, 0, 0, 0, 0, 0, 0, 1) = 0
+x_1 = 0
+
+identity=2 vars=() assignment=()
+f(0, 0, 0, 0, 0, 0, 0, 1, 0) = 0
+x_2 = 0
+
+identity=3 vars=() assignment=()
+f(0, 0, 0, 0, 0, 0, 0, 1, 1) = 0
+x_3 = 0
+
+identity=4 vars=() assignment=()
+f(0, 0, 0, 0, 0, 0, 1, 0, 0) = 0
+x_4 = 0
+
+identity=5 vars=() assignment=()
+f(0, 0, 0, 0, 0, 0, 1, 0, 1) = 0
+x_5 = 0
+
+identity=6 vars=() assignment=()
+f(0, 0, 0, 0, 0, 0, 1, 1, 0) = 0
+x_6 = 0
+
+identity=7 vars=() assignment=()
+f(0, 0, 0, 0, 0, 1, 0, 0, 0) = 0
+x_8 = 0
+
+identity=8 vars=() assignment=()
+f(0, 0, 0, 0, 0, 1, 0, 0, 1) = 0
+x_9 = 0
+
+identity=9 vars=() assignment=()
+f(0, 0, 0, 0, 0, 1, 0, 1, 0) = 0
+x_10 = 0
+
+identity=10 vars=() assignment=()
+f(0, 0, 0, 0, 0, 1, 1, 0, 0) = 0
+x_12 = 0
+
+identity=11 vars=() assignment=()
+f(0, 0, 0, 0, 1, 0, 0, 0, 0) = 1
+x_16 = 1
+
+identity=12 vars=() assignment=()
+f(0, 0, 0, 0, 1, 0, 0, 0, 1) = 1
+x_17 = 1
+
+identity=13 vars=() assignment=()
+f(0, 0, 0, 0, 1, 0, 0, 1, 0) = 1
+x_18 = 1
+
+identity=14 vars=() assignment=()
+f(0, 0, 0, 0, 1, 0, 1, 0, 0) = 1
+x_20 = 1
+
+identity=15 vars=() assignment=()
+f(0, 0, 0, 0, 1, 1, 0, 0, 0) = 1
+x_24 = 1
+
+identity=16 vars=() assignment=()
+f(0, 0, 0, 1, 0, 0, 0, 0, 0) = 0
+x_32 = 0
+
+identity=17 vars=() assignment=()
+f(0, 0, 0, 1, 0, 0, 0, 0, 1) = 0
+x_33 = 0
+
+identity=18 vars=() assignment=()
+f(0, 0, 0, 1, 0, 0, 0, 1, 0) = 0
+x_34 = 0
+
+identity=19 vars=() assignment=()
+f(0, 0, 0, 1, 0, 0, 1, 0, 0) = 0
+x_36 = 0
+
+identity=20 vars=() assignment=()
+f(0, 0, 0, 1, 0, 1, 0, 0, 0) = 0
+x_40 = 0
+
+identity=21 vars=() assignment=()
+f(0, 0, 0, 1, 1, 0, 0, 0, 0) = 1
+x_48 = 1
+
+identity=22 vars=() assignment=()
+f(0, 0, 1, 0, 0, 0, 0, 0, 0) = 0
+x_64 = 0
+
+identity=23 vars=() assignment=()
+f(0, 0, 1, 0, 0, 0, 0, 0, 1) = 0
+x_65 = 0
+
+identity=24 vars=() assignment=()
+f(0, 0, 1, 0, 0, 0, 0, 1, 0) = 0
+x_66 = 0
+
+identity=25 vars=() assignment=()
+f(0, 0, 1, 0, 0, 0, 1, 0, 0) = 0
+x_68 = 0
+
+identity=26 vars=() assignment=()
+f(0, 0, 1, 0, 0, 1, 0, 0, 0) = 0
+x_72 = 0
+
+identity=27 vars=() assignment=()
+f(0, 0, 1, 0, 1, 0, 0, 0, 0) = 1
+x_80 = 1
+
+identity=28 vars=() assignment=()
+f(0, 0, 1, 1, 0, 0, 0, 0, 0) = 0
+x_96 = 0
+
+identity=29 vars=() assignment=()
+f(0, 1, 0, 0, 0, 0, 0, 0, 0) = 0
+x_128 = 0
+
+identity=30 vars=() assignment=()
+f(0, 1, 0, 0, 0, 0, 0, 0, 1) = 0
+x_129 = 0
+
+identity=31 vars=() assignment=()
+f(0, 1, 0, 0, 0, 0, 0, 1, 0) = 0
+x_130 = 0
+
+identity=32 vars=() assignment=()
+f(0, 1, 0, 0, 0, 0, 1, 0, 0) = 0
+x_132 = 0
+
+identity=33 vars=() assignment=()
+f(0, 1, 0, 0, 0, 1, 0, 0, 0) = 0
+x_136 = 0
+
+identity=34 vars=() assignment=()
+f(0, 1, 0, 0, 1, 0, 0, 0, 0) = 1
+x_144 = 1
+
+identity=35 vars=() assignment=()
+f(0, 1, 0, 1, 0, 0, 0, 0, 0) = 0
+x_160 = 0
+
+identity=36 vars=() assignment=()
+f(0, 1, 1, 0, 0, 0, 0, 0, 0) = 0
+x_192 = 0
+
+identity=37 vars=() assignment=()
+f(1, 0, 0, 0, 0, 0, 0, 0, 0) = 0
+x_256 = 0
+
+identity=38 vars=() assignment=()
+f(1, 0, 0, 0, 0, 0, 0, 0, 1) = 0
+x_257 = 0
+
+identity=39 vars=() assignment=()
+f(1, 0, 0, 0, 0, 0, 0, 1, 0) = 0
+x_258 = 0
+
+identity=40 vars=() assignment=()
+f(1, 0, 0, 0, 0, 0, 1, 0, 0) = 0
+x_260 = 0
+
+identity=41 vars=() assignment=()
+f(1, 0, 0, 0, 0, 1, 0, 0, 0) = 0
+x_264 = 0
+
+identity=42 vars=() assignment=()
+f(1, 0, 0, 0, 1, 0, 0, 0, 0) = 1
+x_272 = 1
+
+identity=43 vars=() assignment=()
+f(1, 0, 0, 1, 0, 0, 0, 0, 0) = 0
+x_288 = 0
+
+identity=44 vars=() assignment=()
+f(1, 0, 1, 0, 0, 0, 0, 0, 0) = 0
+x_320 = 0
+
+identity=45 vars=() assignment=()
+f(1, 1, 0, 0, 0, 0, 0, 0, 0) = 0
+x_384 = 0
+

@@ -1,0 +1,7 @@
+# Single-site independence: the local rule does not depend on c (bottom-right).
+vars: x, y, z, t, u, w, a, b, c
+
+f(x, y, z, t, u, w, a, b, c) = f(x, y, z, t, u, w, a, b, 1 - c);
+
+f(0, 0, 0, 0, 0, 0, 0, 0, 0) = 0;
+f(1, 1, 1, 1, 1, 1, 1, 1, 1) = 1;

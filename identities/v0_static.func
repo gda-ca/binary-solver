@@ -1,0 +1,15 @@
+vars: x, y, z, t, u, w, a, b, c
+
+# Single-particle drift v0 = 0.
+# On one-hot neighborhoods, only the centered particle survives at the output.
+# Boundary all-zero/all-one legality is supplied by the number-conserving base.
+
+f(1, 0, 0, 0, 0, 0, 0, 0, 0) = 0;
+f(0, 1, 0, 0, 0, 0, 0, 0, 0) = 0;
+f(0, 0, 1, 0, 0, 0, 0, 0, 0) = 0;
+f(0, 0, 0, 1, 0, 0, 0, 0, 0) = 0;
+f(0, 0, 0, 0, 1, 0, 0, 0, 0) = 1;
+f(0, 0, 0, 0, 0, 1, 0, 0, 0) = 0;
+f(0, 0, 0, 0, 0, 0, 1, 0, 0) = 0;
+f(0, 0, 0, 0, 0, 0, 0, 1, 0) = 0;
+f(0, 0, 0, 0, 0, 0, 0, 0, 1) = 0;
