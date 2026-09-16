@@ -5,7 +5,7 @@ identities* — linear relations between values of the unknown rule table — an
 solution against any number of further identities, recording the result as a bit mask.  It was written for the
 2D binary Moore-neighbourhood **number-conserving cellular automata** (NCCAs): the number-conservation identity
 compiles to 399 sparse integer equations in 510 Boolean unknowns, and the solver lists all
-**147,309,433** solutions in about a minute on a laptop, writing each rule's 512-bit table together with a mask of
+**147,309,433** solutions in about a minute on an Apple M2 Max laptop, writing each rule's 512-bit table together with a mask of
 the symmetry / dependence / monotonicity / microdynamics properties it satisfies.  Everything in this repository is
 generic: any identity of the form "a linear combination of table entries equals a constant" (equalities,
 inequalities `<=`, `>=`, and `!=`) can be used as the base family or as a classifier.
@@ -17,7 +17,8 @@ classification of the class and the computationally universal rule *Domino*); th
 
 | path | content |
 |---|---|
-| `src/solve_omp_opt.cpp` | the solver (C++23, OpenMP, single file): base identity system + up to 64 classifier systems; parallel depth-first enumeration with propagation; binary output `CPM1` + JSON metadata |
+| `src/solve_omp_opt.cpp` | the solver (C++23, OpenMP): the depth-first enumeration (sequential + OpenMP tasks) and `main()` |
+| `src/model.hpp`, `search.hpp`, `properties.hpp`, `cli.hpp`, `output.hpp` | header-only modules of the solver: equation-file grammar and the sparse model; the search state (assignment, propagation, undo); classifier systems compiled into per-solution checks (union–find with parity); command line; per-thread output, the `CPM1` file and the JSON metadata — each file starts with a description of what it does |
 | `build.sh` | build wrapper (macOS with Homebrew `libomp`, Linux with `g++`) |
 | `tools/generate_functional_equation_system.py` | compiles a `.func` identity file (written with `f(...)`) into a sparse equation system (instantiation over all 2^9 assignments, substitution of fixed values, deduplication) |
 | `tools/catalog.py` | Python reader for both output formats (hex tables, property masks, catalogue indices) |
@@ -28,12 +29,13 @@ classification of the class and the computationally universal rule *Domino*); th
 | `docs/EQUATIONS.md` | the mathematics: table encoding, the number-conservation identity, how identities become equations and checks |
 | `docs/FORMATS.md` | file formats (`.func`, equation text, `CPM1`, metadata JSON, the legacy shard layout of the published catalogue) and the command line |
 | `docs/RESULTS.md` | reproducible counts (147,309,433 NCCAs; the classifier panel; neighbourhood subsets) |
-| `tests/` | generator tests (`pytest`) and an end-to-end smoke test (`tests/smoke_test.sh`, a few seconds) |
+| `tests/` | C++ unit tests of the modules (`tests/run_unit_tests.sh`), `pytest` tests (generator; the built solver against brute force on random small systems with classifiers) and an end-to-end smoke test (`tests/smoke_test.sh`, a few seconds) |
 
 ## Quick start
 
 ```bash
 ./build.sh src/solve_omp_opt                       # needs a C++23 compiler with OpenMP (macOS: brew install libomp)
+./tests/run_unit_tests.sh && python3 -m pytest -q tests && ./tests/smoke_test.sh     # optional: all tests
 
 # count all binary Moore number-conserving rules (no output written)
 src/solve_omp_opt --base-property equations/dedup/simplified_equations.txt --count-only
@@ -85,13 +87,22 @@ depend on the north-west cell.
 
 ## Performance
 
-Full enumeration of the 147,309,433 binary Moore NCCAs with a 19-property classifier panel: 43 s on a 12-core
-Apple M-series laptop (recorded in the metadata of `docs/RESULTS.md`; a re-run while writing this file took
-2 min 22 s with count-only, i.e. ≈ 1–2.5 million rules per second depending on the machine's state).  The
-restricted family without dependence on one corner cell (21,020 rules) takes 0.1 s.  Memory is negligible: the
-search state is a few kilobytes per thread.
+All figures are for an **Apple M2 Max** (12 cores, MacBook Pro); the Max chips have much more multi-processing
+capacity than the lower M-series lines, on which the solver will be slower (not tested).  Full enumeration of the
+147,309,433 binary Moore NCCAs with a 19-property classifier panel: 43 s (recorded in the metadata quoted in
+`docs/RESULTS.md`); a count-only re-run while writing this file took 2 min 22 s, i.e. ≈ 1–2.5 million rules per
+second depending on the machine's state.  The restricted family without dependence on one corner cell (21,020
+rules) takes 0.1 s.  Memory is negligible: the search state is a few kilobytes per thread; the search scales
+linearly with the number of cores.
 
-## Provenance and citation
+## Background, provenance and citation
+
+The solver was created as an extension of — and as a validation within — the earlier work of Dominik Falkiewicz
+and Prof. Barbara Wolnik (University of Gdańsk; Dominik is Barbara's PhD student) on number-conserving cellular
+automata.  Dominik Falkiewicz wrote a Python solver for the same problem, less flexible and much slower but correct,
+and was the first to obtain the total number of binary Moore NCCAs, 147,309,433.  The present solver was developed
+independently from the ground up and reproduces exactly the same number — much faster — which is the strongest
+check on both.
 
 Developed by Witold Bołt within the *int-solver* research project on binary Moore number-conserving cellular
 automata (2026), with AI assistance (the solver and the tooling were drafted by language models and developed, tested and

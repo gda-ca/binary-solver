@@ -3,7 +3,6 @@
 #
 # Usage (from repo root):
 #   ./build.sh src/solve_omp_opt      # builds src/solve_omp_opt.cpp -> src/solve_omp_opt
-#   CXXFLAGS=-DUSE_ZSTD ./build.sh src/solve_omp_opt_zstd
 #
 # The argument is the output path WITHOUT the .cpp suffix. The script expects
 # a file named "$1.cpp" to exist.

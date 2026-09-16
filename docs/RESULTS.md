@@ -9,9 +9,10 @@ metadata of the runs is preserved in the internal project (`results/catalog_stud
 src/solve_omp_opt --base-property equations/dedup/simplified_equations.txt --count-only
 ```
 
-**147,309,433** binary Moore-neighbourhood number-conserving rules (399 equations, 510 unknowns).  The count was
-reproduced with an independently constructed equation system and, in the structural paper, recounted exactly from the
-lattice-of-orientations structure of the class.
+**147,309,433** binary Moore-neighbourhood number-conserving rules (399 equations, 510 unknowns).  The number was
+first obtained by Dominik Falkiewicz with an independent Python solver; this solver, developed from the ground up,
+reproduces it exactly; it was also reproduced with an independently constructed equation system and, in the
+structural paper, recounted exactly from the lattice-of-orientations structure of the class.
 
 ## The classifier panel
 
@@ -21,7 +22,7 @@ src/solve_omp_opt --base-property equations/dedup/simplified_equations.txt \
     --out-file out/ncca_panel.bin
 ```
 
-Total base solutions 147,309,433; elapsed 43 s (12 threads, Apple M-series laptop).  Rules of the
+Total base solutions 147,309,433; elapsed 43 s (12 threads, Apple M2 Max).  Rules of the
 class with each property:
 
 | property | rules |
