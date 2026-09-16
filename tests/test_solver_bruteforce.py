@@ -39,7 +39,7 @@ class BruteForceTests(unittest.TestCase):
             props = [random_system(rng, nvars, rng.randint(1, 3)) for _ in range(rng.randint(0, 3))]
             with tempfile.TemporaryDirectory() as td:
                 td = Path(td); (td / 'base.txt').write_text(base_txt)
-                args = [str(SOLVER), '--base-property', str(td / 'base.txt'), '--threads', '3', '--spawn-depth', str(rng.randint(0, 3)), '--out-file', str(td / 'out.bin')]
+                args = [str(SOLVER), '--base-property', str(td / 'base.txt'), '--threads', '3', '--task-backlog', str(rng.randint(1, 6)), '--out-file', str(td / 'out.bin')]
                 for i, (txt, _) in enumerate(props): (td / f'p{i}.txt').write_text(txt); args += ['--property', f'p{i}=' + str(td / f'p{i}.txt')]
                 r = subprocess.run(args, capture_output=True, text=True); self.assertEqual(r.returncode, 0, r.stderr)
                 expected = brute(nvars, base_preds)

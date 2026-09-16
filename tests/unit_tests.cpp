@@ -319,7 +319,7 @@ int main() {
         const char* argv[] = {"solver", "base.txt", "--property", "rot=rot.txt", "--property", "p.txt", "--threads", "3", "--count-only"};
         Options o = parse_args(9, const_cast<char**>(argv));
         CHECK(o.base_property == "base.txt" && o.properties.size() == 2 && o.properties[0].name == "rot" && o.properties[1].name == "p" && o.properties[1].path == "p.txt");
-        CHECK(o.threads == 3 && o.count_only && o.spawn_depth == 8 && o.metadata_file.empty());
+        CHECK(o.threads == 3 && o.count_only && o.task_backlog == 0 && o.metadata_file.empty());
         const char* argv2[] = {"solver", "--base-property", "b.txt", "--out-file", "out/x.bin"};
         Options o2 = parse_args(5, const_cast<char**>(argv2));
         CHECK(o2.metadata_file == "out/x.json");

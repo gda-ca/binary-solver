@@ -1,17 +1,15 @@
 #!/bin/bash
-# Build wrapper for the C++ solvers of binary-solver.
+# Build wrapper for the solver.
 #
-# Usage (from repo root):
-#   ./build.sh src/solve_omp_opt      # builds src/solve_omp_opt.cpp -> src/solve_omp_opt
+# Usage (from the repo root):
+#   ./build.sh src/solve_omp_opt            # builds src/solve_omp_opt.cpp -> src/solve_omp_opt
+#   CXX=g++-16 ./build.sh src/solve_omp_opt # with a GCC (Homebrew gcc on macOS, or any g++ on Linux)
 #
-# The argument is the output path WITHOUT the .cpp suffix. The script expects
-# a file named "$1.cpp" to exist.
+# The argument is the output path WITHOUT the .cpp suffix; "$1.cpp" must exist.  Extra flags go in CXXFLAGS.
 #
-# Requirements:
-#   - macOS: Homebrew libomp (brew install libomp)
-#   - Linux: g++ with OpenMP support
-#   - C++23 compiler
-
+# Requirements: a C++23 compiler with OpenMP.  On macOS the default is Apple clang with Homebrew libomp
+# (brew install libomp); with CXX set to a g++ (brew install gcc) GCC's own libgomp is used.  On Linux the default is
+# g++ -fopenmp.
 set -e
 
 OS="$(uname -s)"
@@ -21,26 +19,22 @@ if [[ -z "$TARGET" ]]; then
     echo "Usage: $0 <target-without-.cpp> (e.g. src/solve_omp_opt)"
     exit 1
 fi
-
 if [[ ! -f "$TARGET.cpp" ]]; then
     echo "Error: $TARGET.cpp not found"
     exit 1
 fi
 
 echo "Building $TARGET.cpp -> $TARGET"
-
-if [[ "$OS" == "Linux" ]]; then
-    g++ "$TARGET.cpp" -fopenmp -O3 -march=native --std=gnu++23 -Wall $CXXFLAGS -o "$TARGET"
+if [[ -n "$CXX" && "$CXX" == *g++* ]]; then
+    "$CXX" "$TARGET.cpp" -fopenmp -O3 -march=native --std=gnu++23 -Wall $CXXFLAGS -o "$TARGET"
+elif [[ "$OS" == "Linux" ]]; then
+    "${CXX:-g++}" "$TARGET.cpp" -fopenmp -O3 -march=native --std=gnu++23 -Wall $CXXFLAGS -o "$TARGET"
 elif [[ "$OS" == "Darwin" ]]; then
-    c++ -Xclang -fopenmp \
-        -L/opt/homebrew/opt/libomp/lib -I/opt/homebrew/opt/libomp/include \
-        -lomp \
-        "$TARGET.cpp" \
-        -Wall -O3 -march=native --std=gnu++23 $CXXFLAGS \
-        -o "$TARGET"
+    "${CXX:-c++}" -Xclang -fopenmp \
+        -L/opt/homebrew/opt/libomp/lib -I/opt/homebrew/opt/libomp/include -lomp \
+        "$TARGET.cpp" -Wall -O3 -march=native --std=gnu++23 $CXXFLAGS -o "$TARGET"
 else
     echo "System not supported"
     exit 1
 fi
-
 echo "OK"

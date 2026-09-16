@@ -222,7 +222,7 @@
   "write_nonzero_masks_only": false,
   "total_base_solutions": 147309433,
   "written_solution_records": 147309433,
-  "elapsed_seconds": 118.519,
+  "elapsed_seconds": 25.8544,
   "threads": 12,
   "property_counts": [
     {

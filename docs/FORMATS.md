@@ -49,7 +49,7 @@ variables than the base system but not more.
 ## Command line (`src/solve_omp_opt`)
 
 ```
-solve_omp_opt --base-property BASE.txt [--property name=PATH]... [--threads N] [--spawn-depth D]
+solve_omp_opt --base-property BASE.txt [--property name=PATH]... [--threads N] [--task-backlog T]
               [--report-every K] [--count-only] [--out-file results.bin] [--metadata-file results.json]
               [--write-nonzero-masks-only]
 ```
@@ -59,8 +59,10 @@ solve_omp_opt --base-property BASE.txt [--property name=PATH]... [--threads N] [
 * `--count-only`: enumerate and count without writing.
 * `--out-file`: write the `CPM1` file; the metadata JSON defaults to the same stem with `.json`.
 * `--write-nonzero-masks-only`: keep only solutions that satisfy at least one classifier (the counts still cover all).
-* `--threads`, `--spawn-depth` (default 8): tuning of the OpenMP task decomposition; `--report-every K`: progress lines
-  (per thread, on stderr); `--help`.
+* `--threads` (default: all cores); `--task-backlog T`: a subtree becomes an OpenMP task while fewer than `T` tasks
+  are waiting or running (default 4 per thread; the search tree is very unbalanced, so the split is decided at every
+  node from the current backlog rather than at a fixed depth); `--report-every K`: progress lines (per thread, on
+  stderr); `--help`.
 
 ## `CPM1` output
 

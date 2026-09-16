@@ -1,17 +1,23 @@
 // binary-solver: exhaustive enumeration of the Boolean solutions of a sparse integer-linear system, with
 // classification of every solution against further systems (see README.md and docs/).
 //
-// Enumeration: depth-first search over the variables in the static order of the SearchSystem.  search_parallel()
-// runs the top of the tree: each consistent child gets a copy of the state and becomes an OpenMP task, down to
-// --spawn-depth levels; below that search_sequential() searches in place with trail-based undo.  Propagation after
-// every assignment runs to a fixpoint, so in practice almost every node of the tree has two feasible children and
-// every leaf is a solution.  Every complete assignment is passed to record_solution() (output.hpp).
+// Enumeration: depth-first search over the variables in the static order of the SearchSystem, in place with
+// trail-based undo.  Parallelism: whenever fewer than --task-backlog tasks are waiting or running, the next child
+// subtree is handed to an OpenMP task with its own copy of the search state instead of being searched in place;
+// otherwise the search continues sequentially.  The subtrees are extremely unequal in size (a cut at a fixed depth
+// leaves a few threads working on huge subtrees while the others idle), so the decision is taken at every node from
+// the current backlog, which keeps every thread supplied to the very end.  Propagation after every assignment runs to
+// a fixpoint, so in practice every node of the tree has two feasible children and every leaf is a solution.  Every
+// complete assignment is passed to record_solution() (output.hpp).
 #include "common.hpp"
 #include "model.hpp"
 #include "properties.hpp"
 #include "cli.hpp"
 #include "search.hpp"
 #include "output.hpp"
+
+#include <atomic>
+#include <memory>
 
 // The first variable of the branching order, from position pos on, that is still unassigned (nvars if none).
 static int next_unassigned(const WorkerState& state, int pos) {
@@ -20,8 +26,35 @@ static int next_unassigned(const WorkerState& state, int pos) {
     return pos;
 }
 
-// Sequential search below the spawn depth (one OpenMP task, hence one thread, hence one ThreadOutput).
-static void search_sequential(WorkerState& state, int pos, Runtime& rt, ThreadOutput& out, int tid) {
+struct TaskControl {
+    std::atomic<int> backlog{0};   // tasks created and not yet finished
+    int max_backlog = 0;           // spawn a task only while backlog is below this
+};
+
+static void search(WorkerState& state, int pos, Runtime& rt, TaskControl& tasks, ThreadOutput& out, int tid);
+
+// Search the child subtree (x_v = value) of state as an OpenMP task working on a copy of the state.  The copy is
+// handed over as a raw pointer on purpose: GCC's libgomp executes a task immediately on the creating thread when a
+// firstprivate variable needs a non-trivial copy constructor, which would serialise the whole search (LLVM's runtime
+// does not have this restriction; a pointer is fine for both).  Tasks are tied to the thread that starts them, so a
+// task's ThreadOutput is looked up once, when it starts.
+static void spawn_child(const WorkerState& state, int v, int value, int pos, Runtime& rt, TaskControl& tasks) {
+    auto child = std::make_unique<WorkerState>(state);
+    child->begin_node();
+    if (!(child->assign(v, value) && child->propagate())) return;
+    tasks.backlog.fetch_add(1, std::memory_order_relaxed);
+    WorkerState* child_ptr = child.release();
+    #pragma omp task default(none) firstprivate(child_ptr, pos) shared(rt, tasks)
+    {
+        std::unique_ptr<WorkerState> owned(child_ptr);
+        const int tid = omp_get_thread_num();
+        search(*owned, pos + 1, rt, tasks, rt.threads[tid], tid);
+        tasks.backlog.fetch_sub(1, std::memory_order_relaxed);
+    }
+}
+
+// Depth-first search from the current state: branch on the next unassigned variable of the order, propagate, recurse.
+static void search(WorkerState& state, int pos, Runtime& rt, TaskControl& tasks, ThreadOutput& out, int tid) {
     pos = next_unassigned(state, pos);
     if (pos == state.S->nvars) {
         record_solution(state, rt, out, tid);
@@ -29,35 +62,15 @@ static void search_sequential(WorkerState& state, int pos, Runtime& rt, ThreadOu
     }
     const int v = state.S->var_order[pos];
     for (int value = 0; value <= 1; ++value) {
+        if (tasks.backlog.load(std::memory_order_relaxed) < tasks.max_backlog) {
+            spawn_child(state, v, value, pos, rt, tasks);
+            continue;
+        }
         state.begin_node();
         const std::size_t mark = state.mark();
-        if (state.assign(v, value) && state.propagate()) search_sequential(state, pos + 1, rt, out, tid);
+        if (state.assign(v, value) && state.propagate()) search(state, pos + 1, rt, tasks, out, tid);
         state.undo(mark);
     }
-}
-
-// Parallel search above the spawn depth: each consistent child becomes an OpenMP task with its own copy of the state.
-static void search_parallel(WorkerState state, int pos, int depth, Runtime& rt) {
-    pos = next_unassigned(state, pos);
-    const int tid = omp_get_thread_num();
-    if (pos == state.S->nvars) {
-        record_solution(state, rt, rt.threads[tid], tid);
-        return;
-    }
-    if (depth <= 0) {
-        search_sequential(state, pos, rt, rt.threads[tid], tid);
-        return;
-    }
-    const int v = state.S->var_order[pos];
-    for (int value = 0; value <= 1; ++value) {
-        WorkerState child = state;
-        child.begin_node();
-        if (child.assign(v, value) && child.propagate()) {
-            #pragma omp task default(none) firstprivate(child, pos, depth) shared(rt)
-            search_parallel(std::move(child), pos + 1, depth - 1, rt);
-        }
-    }
-    #pragma omp taskwait
 }
 
 static Runtime make_runtime(const Options& opt, const Model& base) {
@@ -87,10 +100,13 @@ int main(int argc, char** argv) {
         Runtime rt = make_runtime(opt, base);
         const auto start = std::chrono::steady_clock::now();
 
+        TaskControl tasks;
+        tasks.max_backlog = opt.task_backlog > 0 ? opt.task_backlog : 4 * opt.threads;
+
         // Exceptions cannot leave an OpenMP region: the first one is recorded and rethrown afterwards.
         std::string error;
         omp_set_num_threads(opt.threads);
-        #pragma omp parallel default(none) shared(system, rt, error, start, opt)
+        #pragma omp parallel default(none) shared(system, rt, error, start, opt, tasks)
         {
             const int tid = omp_get_thread_num();
             ThreadOutput& out = rt.threads[tid];
@@ -98,10 +114,11 @@ int main(int argc, char** argv) {
             out.next_report = rt.report_every;
             out.packed.assign(rt.solution_bytes / sizeof(uint64_t), 0);
             try {
+                // the single construct ends with a barrier, which also waits for every task created inside it
                 #pragma omp single
                 {
                     WorkerState root(system);
-                    if (root.initialise_root()) search_parallel(root, 0, opt.spawn_depth, rt);
+                    if (root.initialise_root()) search(root, 0, rt, tasks, out, tid);
                 }
                 if (rt.write_output) {
                     flush(out, rt, tid);

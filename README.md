@@ -19,7 +19,7 @@ classification of the class and the computationally universal rule *Domino*); th
 |---|---|
 | `src/solve_omp_opt.cpp` | the solver (C++23, OpenMP): the depth-first enumeration (sequential + OpenMP tasks) and `main()` |
 | `src/model.hpp`, `search.hpp`, `properties.hpp`, `cli.hpp`, `output.hpp` | header-only modules of the solver: the equation-file grammar and the `Model`; the `SearchSystem` (read-only search form of a model) and the `WorkerState` (assignment, fixpoint propagation on row slacks, undo); classifier systems compiled into per-solution checks (union–find with parity); command line; per-thread counters and buffers, the `CPM1` file and the JSON metadata — each file starts with a description of what it does and why |
-| `build.sh` | build wrapper (macOS with Homebrew `libomp`, Linux with `g++`) |
+| `build.sh` | build wrapper (macOS: Apple clang with Homebrew `libomp`, or `CXX=g++-16` for Homebrew GCC; Linux: `g++`) |
 | `tools/generate_functional_equation_system.py` | compiles a `.func` identity file (written with `f(...)`) into a sparse equation system (instantiation over all 2^9 assignments, substitution of fixed values, deduplication) |
 | `tools/catalog.py` | Python reader for both output formats (hex tables, property masks, catalogue indices) |
 | `tools/decode_solutions.py` | text dump of solution files |
@@ -56,8 +56,9 @@ python3 tools/generate_functional_equation_system.py identities/rotation_180.fun
     --sparse-out my_rot180.txt --raw-out my_rot180_raw.txt --matrix-out my_rot180.csv
 ```
 
-Options: `--threads N` (default: all cores), `--spawn-depth D` (search depth below which subtrees become OpenMP
-tasks, default 8), `--report-every K`, `--write-nonzero-masks-only` (keep only rules with at least one property),
+Options: `--threads N` (default: all cores), `--task-backlog T` (subtrees become OpenMP tasks while fewer than T
+tasks are waiting or running, default 4 per thread), `--report-every K`, `--write-nonzero-masks-only` (keep only
+rules with at least one property),
 `--metadata-file`.  Combining identities: concatenate their equation files (all use the same variables), e.g.
 `cat simplified_equations.txt independent_a_equations.txt > ncca_no_nw.txt` gives the 21,020 NCCAs that do not
 depend on the north-west cell.
@@ -76,8 +77,10 @@ depend on the north-west cell.
    slack of every row it touches, a negative slack prunes the branch, and a slack smaller than a coefficient forces
    the value of that variable.  Propagation runs to a fixpoint (rows are re-examined whenever a slack drops), so
    almost every node of the search tree has two feasible children and every leaf is a solution: the tree has
-   about two nodes per rule.  Undo replays the assignment trail backwards.  Above a spawn depth the subtrees are
-   OpenMP tasks, so the search scales with the cores; below it the search is sequential and allocation-free.
+   about two nodes per rule.  Undo replays the assignment trail backwards.  Whenever fewer than a few tasks per
+   thread are waiting, the next subtree is handed to an OpenMP task with its own copy of the state; otherwise the
+   search continues in place, sequential and allocation-free.  The subtrees are extremely unequal, so this
+   backlog-driven split (rather than a cut at a fixed depth) is what keeps all cores busy to the end.
 3. **Classification.**  Each additional identity system is compiled once into cheap per-solution checks: fixed
    values, XOR relations between two variables, implications, and generic rows evaluated directly.  Every leaf
    (a complete rule) is tested against all of them and written with its 64-bit mask.  Counts per property and
@@ -88,25 +91,31 @@ depend on the north-west cell.
 
 ## Performance
 
-All figures are for an **Apple M2 Max** (12 cores, MacBook Pro, otherwise idle); the Max chips have much more
-multi-processing capacity than the lower M-series lines, on which the solver will be slower (not tested).
+All figures are for an **Apple M2 Max** (12 cores, MacBook Pro, otherwise idle), Apple clang 21 with Homebrew
+libomp; the Max chips have much more multi-processing capacity than the lower M-series lines, on which the solver
+will be slower (not tested).
 
 | run (12 threads) | previous version | current version |
 |---|---|---|
-| all 147,309,433 NCCAs, count only | 135 s | 73 s |
-| the 31,206,669 NCCAs that keep an isolated live cell static, count only | 18.7–20.1 s | 7.6–7.8 s |
-| all NCCAs classified against the 19-property panel, every rule written (9.9 GB) | 43 s recorded in April (older version, see `docs/RESULTS.md`) | 119 s |
-| the 21,020 NCCAs without dependence on one corner cell | | 0.04 s |
+| all 147,309,433 NCCAs, count only | 135 s | 15–17 s |
+| all NCCAs classified against the 19-property panel, every rule written (9.9 GB) | 43 s (April run) | 26 s |
+| the 31,206,669 NCCAs that keep an isolated live cell static, count only | 19.7–20.8 s | 3.3–3.4 s |
+| the 21,020 NCCAs without dependence on one corner cell | | 0.02 s |
 
-`tests/benchmark.sh [OTHER_SOLVER]` reproduces this table (about 4 minutes; with the path to another build of the
-solver as argument, the count-only runs are repeated with it back-to-back).  A run from a clean checkout on the same
-machine with every desktop application closed gave 7.9–8.1 s, 71 s and 117 s for the three current-version rows.
+About 9 million rules per second on the full class.  `tests/benchmark.sh [OTHER_SOLVER]` reproduces this table
+(about a minute; with the path to another build of the solver as argument, the count-only runs are repeated with it
+back-to-back).
 
-About 2 million rules per second on the full class, 4 million on the restricted family.  The search does about two
-nodes per rule (propagation runs to a fixpoint, so almost no branch is a dead end) and some 35 variable assignments
-per rule; the remaining cost is the propagation itself.  Memory is negligible: the search state is a few kilobytes
-per thread plus the output buffers; the search scales with the number of cores (the top of the tree is split into
-OpenMP tasks down to `--spawn-depth`).
+Two things account for the change.  The search itself is about 2.5× faster (propagation to a fixpoint, so the tree
+has about two nodes per rule and some 35 variable assignments per rule; the remaining cost is the propagation).  The
+rest is load balance: the previous version cut the tree into OpenMP tasks at a fixed depth of 8, and since the
+subtrees are extremely unequal a few threads were left with huge subtrees while the others idled (8 threads beat 12);
+the current version decides at every node, from the number of tasks waiting, whether to hand the next subtree to a
+task, which keeps every core busy to the end and is insensitive to the exact backlog (`--task-backlog` 12 … 192 are
+within 5%).  Single-threaded the current version does 31,206,669 rules in 26 s (25 s when built with GCC 16, whose
+code is a few percent faster but whose OpenMP runtime is about 10% slower on the parallel runs: 17.1–17.5 s for the
+full class against 15.4–15.9 s).  Memory is negligible: the search state is a few kilobytes per thread plus the
+output buffers, and at most a few tasks per thread are waiting at any time.
 
 ## Background, provenance and citation
 
