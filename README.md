@@ -18,24 +18,24 @@ classification of the class and the computationally universal rule *Domino*); th
 | path | content |
 |---|---|
 | `src/solve_omp_opt.cpp` | the solver (C++23, OpenMP): the depth-first enumeration (sequential + OpenMP tasks) and `main()` |
-| `src/model.hpp`, `search.hpp`, `properties.hpp`, `cli.hpp`, `output.hpp` | header-only modules of the solver: equation-file grammar and the sparse model; the search state (assignment, propagation, undo); classifier systems compiled into per-solution checks (union–find with parity); command line; per-thread output, the `CPM1` file and the JSON metadata — each file starts with a description of what it does |
+| `src/model.hpp`, `search.hpp`, `properties.hpp`, `cli.hpp`, `output.hpp` | header-only modules of the solver: the equation-file grammar and the `Model`; the `SearchSystem` (read-only search form of a model) and the `WorkerState` (assignment, fixpoint propagation on row slacks, undo); classifier systems compiled into per-solution checks (union–find with parity); command line; per-thread counters and buffers, the `CPM1` file and the JSON metadata — each file starts with a description of what it does and why |
 | `build.sh` | build wrapper (macOS with Homebrew `libomp`, Linux with `g++`) |
 | `tools/generate_functional_equation_system.py` | compiles a `.func` identity file (written with `f(...)`) into a sparse equation system (instantiation over all 2^9 assignments, substitution of fixed values, deduplication) |
 | `tools/catalog.py` | Python reader for both output formats (hex tables, property masks, catalogue indices) |
 | `tools/decode_solutions.py` | text dump of solution files |
 | `identities/` | 66 identity files: the number-conservation identity and the classifier families (symmetries, totalistic classes, monotonicity, permutivity, single-site irrelevance, one-particle / one-hole microdynamics); see `identities/README.md` |
-| `equations/dedup/` | the compiled equation systems of all identities (input of the solver); `simplified_equations.txt` is the NCCA base system (399 rows) |
+| `equations/dedup/` | the compiled equation systems of all identities (input of the solver, one file per identity file); `simplified_equations.txt` is the NCCA base system (399 rows) |
 | `equations/raw/` | the instantiated equations before deduplication, one block per assignment, for auditing |
 | `docs/EQUATIONS.md` | the mathematics: table encoding, the number-conservation identity, how identities become equations and checks |
 | `docs/FORMATS.md` | file formats (`.func`, equation text, `CPM1`, metadata JSON, the legacy shard layout of the published catalogue) and the command line |
-| `docs/RESULTS.md` | reproducible counts (147,309,433 NCCAs; the classifier panel; neighbourhood subsets) |
-| `tests/` | C++ unit tests of the modules (`tests/run_unit_tests.sh`), `pytest` tests (generator; the built solver against brute force on random small systems with classifiers) and an end-to-end smoke test (`tests/smoke_test.sh`, a few seconds) |
+| `docs/RESULTS.md` | reproducible counts (147,309,433 NCCAs; the classifier panel; restricted families; neighbourhood subsets); `docs/results/` holds the metadata JSON of the panel run |
+| `tests/` | C++ unit tests of the modules (`tests/run_unit_tests.sh`: grammar, search against brute force with the propagation-fixpoint invariant checked at every node, union–find, classifier compilation), Python tests (`python3 -m unittest discover -s tests`: the generator against the checked-in systems; the built solver against brute force on random small systems with classifiers) and an end-to-end smoke test (`tests/smoke_test.sh`, a few seconds, checks four known family sizes) |
 
 ## Quick start
 
 ```bash
 ./build.sh src/solve_omp_opt                       # needs a C++23 compiler with OpenMP (macOS: brew install libomp)
-./tests/run_unit_tests.sh && python3 -m pytest -q tests && ./tests/smoke_test.sh     # optional: all tests
+./tests/run_unit_tests.sh && python3 -m unittest discover -s tests && ./tests/smoke_test.sh   # optional: all tests
 
 # count all binary Moore number-conserving rules (no output written)
 src/solve_omp_opt --base-property equations/dedup/simplified_equations.txt --count-only
@@ -70,13 +70,14 @@ depend on the north-west cell.
    relation between truth-table entries `x_w = f(w)`, `w` = the window read as a 9-bit integer.  Fixed values
    (`f(0…0)=0`, `f(1…1)=1`) are substituted, duplicates removed.  The NCCA identity (a local flux form of
    number conservation, see `docs/EQUATIONS.md`) gives 399 equations over the 510 remaining unknowns.
-2. **Enumeration** (`src/solve_omp_opt.cpp`).  A depth-first search assigns the Boolean unknowns in a heuristic
-   order (most constrained first).  Every assignment triggers propagation on the integer rows (each row keeps the
-   sum of its assigned part and the min/max of its unassigned part; a row that can no longer reach its right-hand
-   side prunes, a row that forces a variable assigns it); two-variable affine rows (`x_i = x_j`, `x_i + x_j = 1`)
-   are absorbed before the search into a union–find with parity, and fixed values and implications
-   (`x_i <= x_j`) are propagated the same way.  Above a spawn depth the subtrees are OpenMP tasks, so the search
-   scales linearly with the cores; below it the search is sequential and allocation-free.
+2. **Enumeration** (`src/solve_omp_opt.cpp`, `src/search.hpp`).  A depth-first search assigns the Boolean unknowns
+   in a static order (most constrained first).  Every row keeps two *slacks*: how far its right-hand side is above
+   the least and below the most that its unassigned part can still contribute; an assignment lowers exactly one
+   slack of every row it touches, a negative slack prunes the branch, and a slack smaller than a coefficient forces
+   the value of that variable.  Propagation runs to a fixpoint (rows are re-examined whenever a slack drops), so
+   almost every node of the search tree has two feasible children and every leaf is a solution: the tree has
+   about two nodes per rule.  Undo replays the assignment trail backwards.  Above a spawn depth the subtrees are
+   OpenMP tasks, so the search scales with the cores; below it the search is sequential and allocation-free.
 3. **Classification.**  Each additional identity system is compiled once into cheap per-solution checks: fixed
    values, XOR relations between two variables, implications, and generic rows evaluated directly.  Every leaf
    (a complete rule) is tested against all of them and written with its 64-bit mask.  Counts per property and
@@ -88,12 +89,17 @@ depend on the north-west cell.
 ## Performance
 
 All figures are for an **Apple M2 Max** (12 cores, MacBook Pro); the Max chips have much more multi-processing
-capacity than the lower M-series lines, on which the solver will be slower (not tested).  Full enumeration of the
-147,309,433 binary Moore NCCAs with a 19-property classifier panel: 43 s (recorded in the metadata quoted in
-`docs/RESULTS.md`); a count-only re-run while writing this file took 2 min 22 s, i.e. ≈ 1–2.5 million rules per
-second depending on the machine's state.  The restricted family without dependence on one corner cell (21,020
-rules) takes 0.1 s.  Memory is negligible: the search state is a few kilobytes per thread; the search scales
-linearly with the number of cores.
+capacity than the lower M-series lines, on which the solver will be slower (not tested).
+
+The search does about two nodes per rule (propagation runs to a fixpoint, so almost no branch is a dead end) and
+some 35 variable assignments per rule.  Measured back-to-back against the previous version of the solver on the same
+machine while it was fully loaded by another 12-core job, the current version enumerates the 31,206,669 NCCAs that
+keep an isolated live cell static in 15.9 s instead of 40.8 s (2.6× faster); the previous version counted the full
+class in 2 min 22 s on a lightly loaded machine, the current one in 2 min 29 s on the fully loaded machine, and the
+19-property panel with all 147,309,433 rules written (9.9 GB) took 4 min 4 s under the same load — so expect
+roughly a minute for the full count and two for the panel on an idle M2 Max.  The restricted family without
+dependence on one corner cell (21,020 rules) takes 0.1 s.  Memory is negligible: the search state is a few kilobytes
+per thread plus the output buffers; the search scales with the number of cores.
 
 ## Background, provenance and citation
 

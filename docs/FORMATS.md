@@ -18,19 +18,33 @@ it mentions.
 
 ## Equation systems (input of the solver)
 
-One relation per line over the unknowns `x_w` (1-based truth-table indices after the elimination of `x_0`, `x_511`;
-the solver internally maps `x_w` to variable `w-1`, so a system may use any contiguous range):
+One relation per line over the unknowns `x_w` (1-based truth-table indices; `x_0` and `x_511` are eliminated by the
+generator as the constants `f(0…0) = 0` and `f(1…1) = 1`; the solver maps `x_w` to variable `w-1`, so a system may
+use any contiguous range).  The solver accepts exactly the syntax the generator writes:
 
 ```
-x_56 + x_455 = 1            # integer linear equation: terms ±x_w or c*x_w, integer right-hand side
-x_7 + x_56 + x_448 = 1
+x_56 + x_455 = 1            # integer linear equation: terms x_w, -x_w or c*x_w, integer right-hand side
+x_7 + x_56 - 2*x_448 = -1
 x_1 - x_5 = 0
-x_1 <= x_3                  # implication between two unknowns (x_i <= x_j, x_i >= x_j)
-x_507 = 1                   # fixed value
-x_12 != x_44                # exclusive or
+x_507 = 1                   # fixed value (a one-variable equation)
+x_1 <= x_3                  # implication between two unknowns: x_1 = 1 => x_3 = 1
+0 = 1                       # a constant relation (this one is a contradiction: no solution)
 ```
 
-Blank lines are ignored.  Concatenating systems intersects the families.
+(the `#` comments are not part of the syntax).  Formally, with white space ignored:
+
+```
+line     := sum '=' integer | variable '<=' variable | (empty)
+sum      := '0' | ['-'] term { ('+' | '-') term }
+term     := [integer '*'] variable
+variable := 'x_' integer                       (at least 1)
+```
+
+Coefficients of a repeated variable are merged; `0 = 0` and `x_i <= x_i` are tautologies and give nothing.  Every
+variable mentioned in a file is an unknown of the system, also when its line was a tautology (`0*x_510 = 0`
+declares `x_510`).  Anything else — other operators, literals `0`/`1` as operands, constants in a sum, `x_0` — is
+rejected with the line number.  Concatenating systems intersects the families; a classifier may use fewer
+variables than the base system but not more.
 
 ## Command line (`src/solve_omp_opt`)
 
@@ -45,7 +59,8 @@ solve_omp_opt --base-property BASE.txt [--property name=PATH]... [--threads N] [
 * `--count-only`: enumerate and count without writing.
 * `--out-file`: write the `CPM1` file; the metadata JSON defaults to the same stem with `.json`.
 * `--write-nonzero-masks-only`: keep only solutions that satisfy at least one classifier (the counts still cover all).
-* `--threads`, `--spawn-depth` (default 8): tuning of the OpenMP task decomposition; `--report-every K`: progress lines.
+* `--threads`, `--spawn-depth` (default 8): tuning of the OpenMP task decomposition; `--report-every K`: progress lines
+  (per thread, on stderr); `--help`.
 
 ## `CPM1` output
 
@@ -61,8 +76,9 @@ solve_omp_opt --base-property BASE.txt [--property name=PATH]... [--threads N] [
 | 32 | … | records: `mask_bytes` (little-endian mask) + `solution_bytes` (bit `w-1` = `x_w`, little-endian 64-bit words) |
 
 The JSON side file (`ca_property_mask_v1`) records the base system (path, `nvars`, `nrows`), every classifier (bit,
-name, path, number of rows and of compiled checks), `total_base_solutions`, `written_solution_records`,
-`elapsed_seconds`, `property_counts` (per property) and `exact_mask_counts` (per distinct mask).
+name, path, number of rows, whether it compiled to `always_false`, and the numbers of compiled checks of each kind),
+`total_base_solutions`, `written_solution_records`, `elapsed_seconds`, `threads`, `property_counts` (per property)
+and `exact_mask_counts` (per distinct mask, sorted by mask).
 
 ## Legacy plain shards (the layout of the published catalogue)
 

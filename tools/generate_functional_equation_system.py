@@ -100,7 +100,8 @@ class Equation:
 
     def to_sparse_string(self) -> str:
         if not self.coeffs:
-            return ""
+            # a constant relation: "0 = 0" is dropped by the writer, "0 = c" records a contradiction
+            return "" if self.const == 0 else f"0 = {-self.const}"
 
         parts: List[str] = []
         for idx, coeff in self.coeffs:
@@ -697,7 +698,8 @@ def build_argument_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--no-substitute-fixed",
         action="store_true",
-        help="Keep fixed-value equations like x_k = 0/1 instead of substituting them.",
+        help="Do not substitute the fixed values x_k = 0/1 into the other equations (x_0 and x_{2^n-1} are "
+        "always eliminated).",
     )
     parser.add_argument(
         "--skip-rank",
@@ -723,13 +725,29 @@ def main(argv: Sequence[str] | None = None) -> int:
     constraints: List[Constraint] = [instance.constraint for instance in instantiated]
     fixed_values = extract_fixed_values(constraints)
 
-    if not args.no_substitute_fixed and fixed_values:
-        substituted: List[Constraint] = []
-        for constraint in constraints:
-            rewritten = substitute_constraint_fixed_values(constraint, fixed_values)
-            if rewritten is not None:
-                substituted.append(rewritten)
-        constraints = substituted
+    # The solver's unknowns are x_1 ... x_{2^n - 2}: the truth-table entries 0 and 2^n - 1 (the all-zero and the
+    # all-one window) are not unknowns but the constants f(0...0) = 0 and f(1...1) = 1, and are always eliminated.
+    conventional = {0: 0, spec.truth_table_size - 1: 1}
+    for idx, value in conventional.items():
+        if fixed_values.get(idx, value) != value:
+            raise ValueError(
+                f"The identities fix x_{idx} = {fixed_values[idx]}, but the solver's convention is x_{idx} = {value}"
+            )
+    substitution: Dict[int, int] = dict(conventional)
+    if not args.no_substitute_fixed:
+        substitution.update(fixed_values)
+
+    substituted: List[Constraint] = []
+    for constraint in constraints:
+        rewritten = substitute_constraint_fixed_values(constraint, substitution)
+        if rewritten is not None:
+            substituted.append(rewritten)
+    # the substituted fixed values remain part of the system as one-variable equations (they vanished from their
+    # own rows), except the two conventional constants
+    for idx, value in sorted(substitution.items()):
+        if idx not in conventional:
+            substituted.append(Equation(((idx, 1),), -value))
+    constraints = substituted
 
     eq_counts = deduplicate_constraints(constraints)
     matrix, rhs, multiplicities, senses, ordered_equations = constraints_to_matrix(

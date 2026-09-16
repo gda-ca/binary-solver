@@ -117,7 +117,9 @@ class FunctionalEquationGeneratorTests(unittest.TestCase):
 
             sparse_lines = sparse_out.read_text(encoding="utf-8").splitlines()
             self.assertTrue(any("<=" in line for line in sparse_lines))
-            self.assertIn("x_511 = 1", sparse_out.read_text(encoding="utf-8"))
+            text = sparse_out.read_text(encoding="utf-8")
+            self.assertNotIn("x_511", text)   # the conventional constants are always eliminated
+            self.assertNotIn("x_0 ", text)
 
     def test_center_permutive_spec_emits_disequality_as_affine_rows(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:

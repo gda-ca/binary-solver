@@ -21,18 +21,30 @@ struct Options {
     std::string metadata_file;
 };
 
-static std::string default_metadata_path(const std::string& out_file) {
+inline const char* usage_text() {
+    return "Usage:\n"
+           "  solve_omp_opt --base-property BASE.txt [--property name=PATH]...\n"
+           "                [--threads N] [--spawn-depth D] [--report-every K]\n"
+           "                [--count-only] [--out-file results.bin]\n"
+           "                [--write-nonzero-masks-only]\n"
+           "                [--metadata-file results.json]\n"
+           "\n"
+           "Enumerates every Boolean solution of the base system and classifies it against the additional\n"
+           "properties (bit i of a solution's mask = property i holds).  The first positional argument may be used\n"
+           "instead of --base-property.  Without --out-file (or with --count-only) nothing but counts is produced.\n";
+}
+
+inline std::string default_metadata_path(const std::string& out_file) {
     std::filesystem::path path(out_file);
     path.replace_extension(".json");
     return path.string();
 }
 
-static PropertyInput parse_property_input(const std::string& spec) {
-    auto pos = spec.find('=');
+inline PropertyInput parse_property_input(const std::string& spec) {
+    const auto pos = spec.find('=');
     PropertyInput input;
     if (pos == std::string::npos) {
         input.path = spec;
-        input.name = std::filesystem::path(spec).stem().string();
     } else {
         input.name = spec.substr(0, pos);
         input.path = spec.substr(pos + 1);
@@ -42,52 +54,43 @@ static PropertyInput parse_property_input(const std::string& spec) {
     return input;
 }
 
-static Options parse_args(int argc, char** argv) {
+inline Options parse_args(int argc, char** argv) {
     Options opt;
+    auto value_of = [&](int& i, const std::string& flag) -> std::string {
+        if (i + 1 >= argc) throw std::runtime_error(flag + " needs a value\n\n" + usage_text());
+        return argv[++i];
+    };
     for (int i = 1; i < argc; ++i) {
-        std::string a = argv[i];
-        if (a == "--base-property" && i + 1 < argc) {
-            opt.base_property = argv[++i];
-        } else if (a == "--property" && i + 1 < argc) {
-            opt.properties.push_back(parse_property_input(argv[++i]));
-        } else if (a == "--threads" && i + 1 < argc) {
-            opt.threads = std::max(1, std::stoi(argv[++i]));
-        } else if (a == "--spawn-depth" && i + 1 < argc) {
-            opt.spawn_depth = std::max(0, std::stoi(argv[++i]));
-        } else if (a == "--report-every" && i + 1 < argc) {
-            opt.report_every = std::max<uint64_t>(1, std::stoull(argv[++i]));
+        const std::string a = argv[i];
+        if (a == "--help" || a == "-h") {
+            std::cout << usage_text();
+            std::exit(0);
+        } else if (a == "--base-property") {
+            opt.base_property = value_of(i, a);
+        } else if (a == "--property") {
+            opt.properties.push_back(parse_property_input(value_of(i, a)));
+        } else if (a == "--threads") {
+            opt.threads = std::max(1, std::stoi(value_of(i, a)));
+        } else if (a == "--spawn-depth") {
+            opt.spawn_depth = std::max(0, std::stoi(value_of(i, a)));
+        } else if (a == "--report-every") {
+            opt.report_every = std::max<uint64_t>(1, std::stoull(value_of(i, a)));
         } else if (a == "--count-only") {
             opt.count_only = true;
         } else if (a == "--write-nonzero-masks-only") {
             opt.write_nonzero_masks_only = true;
-        } else if (a == "--out-file" && i + 1 < argc) {
-            opt.out_file = argv[++i];
-        } else if (a == "--metadata-file" && i + 1 < argc) {
-            opt.metadata_file = argv[++i];
+        } else if (a == "--out-file") {
+            opt.out_file = value_of(i, a);
+        } else if (a == "--metadata-file") {
+            opt.metadata_file = value_of(i, a);
         } else if (!a.empty() && a[0] != '-' && opt.base_property.empty()) {
             opt.base_property = a;
         } else {
-            throw std::runtime_error(
-                "Usage:\n"
-                "  solve_omp_opt --base-property BASE.txt [--property name=PATH]...\n"
-                "                [--threads N] [--spawn-depth D] [--report-every K]\n"
-                "                [--count-only] [--out-file results.bin]\n"
-                "                [--write-nonzero-masks-only]\n"
-                "                [--metadata-file results.json]\n"
-                "\n"
-                "The first positional argument may also be used as --base-property."
-            );
+            throw std::runtime_error("Unknown argument: " + a + "\n\n" + usage_text());
         }
     }
-
-    if (opt.base_property.empty()) {
-        throw std::runtime_error("Missing --base-property");
-    }
-    if (opt.properties.size() > 64) {
-        throw std::runtime_error("At most 64 additional properties are supported");
-    }
-    if (!opt.out_file.empty() && opt.metadata_file.empty()) {
-        opt.metadata_file = default_metadata_path(opt.out_file);
-    }
+    if (opt.base_property.empty()) throw std::runtime_error(std::string("Missing --base-property\n\n") + usage_text());
+    if (opt.properties.size() > 64) throw std::runtime_error("At most 64 additional properties are supported");
+    if (!opt.out_file.empty() && opt.metadata_file.empty()) opt.metadata_file = default_metadata_path(opt.out_file);
     return opt;
 }

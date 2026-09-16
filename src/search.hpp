@@ -1,128 +1,257 @@
-// The search state of one worker (one thread / one OpenMP task).
+// The search: a SearchSystem (the read-only form of a Model shared by all workers) and a WorkerState (the
+// mutable state of one worker: current assignment, per-row slacks, propagation queue, undo trail).
 //
-// x[v] is -1 (unassigned), 0 or 1.  For every row r the state keeps
-//   target[r]   = rhs minus the contribution of the assigned variables,
-//   pos_rem[r]  = sum of the positive coefficients of the unassigned variables (the maximum the rest can still add),
-//   neg_rem[r]  = sum of the negative coefficients of the unassigned variables (the minimum).
-// A row is satisfiable iff neg_rem <= target <= pos_rem; assign_var() maintains the three numbers incrementally,
-// fails as soon as a row becomes unsatisfiable, follows the implications of the assigned value, and queues the
-// touched rows.  propagate() drains the queue: for every unassigned variable of a queued row it checks whether the
-// value 0 and the value 1 each leave the row satisfiable; if only one does, the variable is assigned (which may queue
-// more rows); if none does, the branch is dead.  All changes are recorded on two trails (variables; row snapshots,
-// one per row per search node thanks to the stamp) so that undo() restores the state of the parent node in O(changes).
-// Copying a WorkerState gives an independent search state (used when a subtree becomes an OpenMP task).
+// Row bookkeeping.  For a row  sum_i c_i x_i = rhs  with the assigned variables A and the unassigned ones U let
+//   T = rhs - sum_{i in A} c_i x_i        (what the unassigned part still has to contribute),
+//   N = sum_{i in U, c_i < 0} c_i         (the least the unassigned part can contribute),
+//   P = sum_{i in U, c_i > 0} c_i         (the most).
+// The row can still be satisfied iff N <= T <= P.  The state keeps the two slacks
+//   slack[0] = T - N   and   slack[1] = P - T,
+// both non-negative iff the row is satisfiable, with slack[0] + slack[1] = sum_{i in U} |c_i|.  Assigning x_i moves
+// exactly one slack down by |c_i|:  the value 0 consumes slack[1] if c_i > 0 and slack[0] if c_i < 0, the value 1
+// consumes the other one ("side_of_zero" of an Occurrence is the slack consumed by the value 0).  A value is
+// impossible for x_i iff |c_i| exceeds the slack it would consume; if both values are impossible the row is
+// violated, if exactly one is, the other is forced.  A row can force nothing while both slacks are at least the
+// largest |c| in the row, so only rows whose slack dropped below it are queued for propagation.
+//
+// Propagation (WorkerState::propagate) runs to a fixpoint: a row is re-queued whenever one of its slacks drops
+// below the largest coefficient, also when that happens while it is being examined.  Per row the unassigned terms
+// are found with a 64-bit mask of open positions (rows longer than 64 terms are scanned in full).
+//
+// Undo replays the trail of assigned variables backwards, restoring the slacks and open masks arithmetically; no
+// snapshots are taken.
 #pragma once
 #include "common.hpp"
 #include "model.hpp"
 
-struct WorkerState {
-    const Model* M;
-    std::vector<signed char> x;
-    std::vector<int> target;
-    std::vector<int> pos_rem;
-    std::vector<int> neg_rem;
-    std::vector<int> queue;
-    std::vector<int> row_seen;
-    std::vector<int> row_saved;
-    std::vector<int> var_trail;
-
-    struct RowSnap {
-        int r;
-        int t;
-        int p;
-        int n;
+struct SearchSystem {
+    // One occurrence of a variable in a row, as seen from the variable.
+    struct Occurrence {
+        int row = 0;
+        int magnitude = 0;      // |coefficient|
+        int side_of_zero = 0;   // the slack consumed by assigning the value 0 (1 if the coefficient is positive)
+        int position = 0;       // index of the term inside the row (capped at 63, only used for the open mask)
     };
 
-    std::vector<RowSnap> row_trail;
-    int stamp = 1;
+    int nvars = 0;
+    int nrows = 0;
+    std::vector<int> row_begin;                  // terms of row r: terms[row_begin[r] ... row_begin[r+1])
+    std::vector<Term> terms;
+    std::vector<int> rhs;
+    std::vector<int> row_max_magnitude;          // largest |coefficient| of the row (0 for an empty row)
+    std::vector<int> var_begin;                  // occurrences of v: occurrences[var_begin[v] ... var_begin[v+1])
+    std::vector<Occurrence> occurrences;
+    std::vector<int> var_order;                  // static branching order (see below)
+    std::vector<std::vector<Literal>> implied_by_zero;   // implied_by_zero[v]: literals implied by x_v = 0
+    std::vector<std::vector<Literal>> implied_by_one;
+    bool has_implications = false;
 
-    explicit WorkerState(const Model& model) : M(&model) {
-        x.assign(M->nvars, -1);
-        target.assign(M->nrows, 0);
-        pos_rem.assign(M->nrows, 0);
-        neg_rem.assign(M->nrows, 0);
-        row_seen.assign(M->nrows, 0);
-        row_saved.assign(M->nrows, 0);
-
-        for (int r = 0; r < M->nrows; ++r) {
-            target[r] = M->rhs[r];
-            int p = 0;
-            int n = 0;
-            for (int i = M->row_offsets[r]; i < M->row_offsets[r + 1]; ++i) {
-                int c = M->all_coeffs[i];
-                if (c > 0) p += c;
-                else n += c;
+    // The branching order is static: variables sorted by the sum of |coefficients| over their rows (most constrained
+    // first), then by the number of rows, then by index.  Among the reasonable orders this one is near the best on
+    // the NCCA systems (a few percent apart); the reverse order is catastrophically slower.
+    explicit SearchSystem(const Model& model) : nvars(model.nvars), nrows(model.nrows()) {
+        row_begin.push_back(0);
+        std::vector<int> weight(nvars, 0);
+        std::vector<int> degree(nvars, 0);
+        for (const Row& row : model.rows) {
+            int max_magnitude = 0;
+            for (const Term& term : row.terms) {
+                terms.push_back(term);
+                weight[term.var] += std::abs(term.coeff);
+                degree[term.var] += 1;
+                max_magnitude = std::max(max_magnitude, std::abs(term.coeff));
             }
-            pos_rem[r] = p;
-            neg_rem[r] = n;
+            rhs.push_back(row.rhs);
+            row_max_magnitude.push_back(max_magnitude);
+            row_begin.push_back(static_cast<int>(terms.size()));
         }
 
-        queue.reserve(M->nrows);
-        var_trail.reserve(M->nvars);
-        row_trail.reserve(M->nrows);
+        var_begin.assign(nvars + 1, 0);
+        for (int v = 0; v < nvars; ++v) var_begin[v + 1] = var_begin[v] + degree[v];
+        occurrences.resize(terms.size());
+        std::vector<int> next(var_begin.begin(), var_begin.end() - 1);
+        for (int r = 0; r < nrows; ++r) {
+            for (int i = row_begin[r]; i < row_begin[r + 1]; ++i) {
+                const Term& term = terms[i];
+                occurrences[next[term.var]++] = Occurrence{r, std::abs(term.coeff), term.coeff > 0 ? 1 : 0,
+                                                           std::min(i - row_begin[r], 63)};
+            }
+        }
+
+        var_order.resize(nvars);
+        std::iota(var_order.begin(), var_order.end(), 0);
+        std::sort(var_order.begin(), var_order.end(), [&](int a, int b) {
+            if (weight[a] != weight[b]) return weight[a] > weight[b];
+            if (degree[a] != degree[b]) return degree[a] > degree[b];
+            return a < b;
+        });
+
+        implied_by_zero.assign(nvars, {});
+        implied_by_one.assign(nvars, {});
+        for (const Implication& implication : model.implications) {
+            auto& bucket = (implication.when.value == 0) ? implied_by_zero : implied_by_one;
+            bucket[implication.when.var].push_back(implication.then);
+            has_implications = true;
+        }
+    }
+};
+
+struct WorkerState {
+    struct RowState {
+        int slack[2] = {0, 0};
+        int max_magnitude = 0;
+        bool scan_all = false;   // more than 64 terms: the open mask is not maintained, scans check every term
+        uint64_t open = 0;       // bit k set iff term k of the row is unassigned
+    };
+
+    const SearchSystem* S;
+    std::vector<signed char> x;     // -1 unassigned, 0 or 1
+    std::vector<RowState> row;
+    std::vector<int> queue;         // rows to examine (propagate() drains it)
+    std::vector<char> in_queue;
+    std::vector<int> trail;         // assigned variables in order of assignment
+
+    explicit WorkerState(const SearchSystem& system) : S(&system) {
+        x.assign(S->nvars, -1);
+        row.resize(S->nrows);
+        in_queue.assign(S->nrows, 0);
+        for (int r = 0; r < S->nrows; ++r) {
+            int least = 0, most = 0;
+            for (int i = S->row_begin[r]; i < S->row_begin[r + 1]; ++i) {
+                const int c = S->terms[i].coeff;
+                if (c > 0) most += c;
+                else least += c;
+            }
+            const int length = S->row_begin[r + 1] - S->row_begin[r];
+            RowState& rs = row[r];
+            rs.slack[0] = S->rhs[r] - least;
+            rs.slack[1] = most - S->rhs[r];
+            rs.max_magnitude = S->row_max_magnitude[r];
+            rs.scan_all = length > 64;
+            rs.open = rs.scan_all ? ~uint64_t(0) : (length == 64 ? ~uint64_t(0) : ((uint64_t(1) << length) - 1));
+        }
+        queue.reserve(S->nrows);
+        trail.reserve(S->nvars);
     }
 
-    inline bool assign_var(int v, int val) {
-        if (x[v] != -1) return x[v] == val;
-        x[v] = static_cast<signed char>(val);
-        var_trail.push_back(v);
+    // Position on the trail; undo(mark) returns to it.
+    std::size_t mark() const { return trail.size(); }
 
-        for (const auto& rc : M->var_adj[v]) {
-            int r = rc.first;
-            int c = rc.second;
-            if (row_saved[r] != stamp) {
-                row_saved[r] = stamp;
-                row_trail.push_back({r, target[r], pos_rem[r], neg_rem[r]});
+    // Start a search node: forget the queue of the previous node.
+    void begin_node() {
+        for (int r : queue) in_queue[r] = 0;
+        queue.clear();
+    }
+
+    // Assign x_v = value, update the rows of v, queue the rows that may now force something, follow the
+    // implications of the literal.  Returns false if a row becomes unsatisfiable (the state is still consistent
+    // and undo() restores it).
+    bool assign(int v, int value) {
+        if (x[v] != -1) return x[v] == value;
+        x[v] = static_cast<signed char>(value);
+        trail.push_back(v);
+
+        bool violated = false;
+        for (int k = S->var_begin[v], end = S->var_begin[v + 1]; k < end; ++k) {
+            const SearchSystem::Occurrence& occ = S->occurrences[k];
+            RowState& rs = row[occ.row];
+            const int slack = (rs.slack[occ.side_of_zero ^ value] -= occ.magnitude);
+            rs.open &= ~(uint64_t(1) << occ.position);
+            violated |= slack < 0;
+            if (slack < rs.max_magnitude && !in_queue[occ.row]) {
+                in_queue[occ.row] = 1;
+                queue.push_back(occ.row);
             }
-            target[r] -= c * val;
-            if (c > 0) pos_rem[r] -= c;
-            else neg_rem[r] -= c;
-            if (target[r] < neg_rem[r] || target[r] > pos_rem[r]) return false;
-            if (row_seen[r] != stamp) {
-                row_seen[r] = stamp;
+        }
+        if (violated) return false;
+
+        if (S->has_implications) {
+            const auto& implied = (value == 0) ? S->implied_by_zero[v] : S->implied_by_one[v];
+            for (const Literal& literal : implied) {
+                if (!assign(literal.var, literal.value)) return false;
+            }
+        }
+        return true;
+    }
+
+    // Drain the queue, assigning every forced variable, until no row can force anything more.
+    // Returns false on a contradiction.
+    bool propagate() {
+        for (std::size_t head = 0; head < queue.size(); ++head) {
+            const int r = queue[head];
+            in_queue[r] = 0;
+            if (!settle_row(r)) return false;
+        }
+        return true;
+    }
+
+    // Check every row and propagate all of them once (the root of the search).  Returns false if the system has no
+    // solution.
+    bool initialise_root() {
+        begin_node();
+        for (int r = 0; r < S->nrows; ++r) {
+            if (row[r].slack[0] < 0 || row[r].slack[1] < 0) return false;
+            if (!in_queue[r]) {
+                in_queue[r] = 1;
                 queue.push_back(r);
             }
         }
-        const auto& implications = (val == 0) ? M->implications_when_zero[v] : M->implications_when_one[v];
-        for (const auto& implied : implications) {
-            if (!assign_var(implied.first, static_cast<int>(implied.second))) return false;
-        }
-        return true;
+        return propagate();
     }
 
-    bool propagate() {
-        std::size_t head = 0;
-        while (head < queue.size()) {
-            int r = queue[head++];
-            int mc = M->row_max_coeff[r];
-            for (int i = M->row_offsets[r]; i < M->row_offsets[r + 1]; ++i) {
-                int v = M->all_vars[i];
-                if (x[v] != -1) continue;
-                int c = M->all_coeffs[i];
-                int t = target[r];
-                int p = pos_rem[r];
-                int n = neg_rem[r];
-                if (t > n + mc - 1 && t < p - mc + 1) continue;
-                bool ok0 = (t >= n + (c < 0 ? -c : 0) && t <= p - (c > 0 ? c : 0));
-                bool ok1 = (t - c >= n + (c < 0 ? -c : 0) && t - c <= p - (c > 0 ? c : 0));
-                if (!ok0 && !ok1) return false;
-                if (!ok0 || !ok1) {
-                    if (!assign_var(v, ok1 ? 1 : 0)) return false;
-                }
+    // Return to the state at the given mark: unassign the variables assigned since, restoring slacks and masks.
+    void undo(std::size_t mark) {
+        for (std::size_t i = trail.size(); i-- > mark;) {
+            const int v = trail[i];
+            const int value = x[v];
+            x[v] = -1;
+            for (int k = S->var_begin[v], end = S->var_begin[v + 1]; k < end; ++k) {
+                const SearchSystem::Occurrence& occ = S->occurrences[k];
+                RowState& rs = row[occ.row];
+                rs.slack[occ.side_of_zero ^ value] += occ.magnitude;
+                rs.open |= uint64_t(1) << occ.position;
             }
         }
-        return true;
+        trail.resize(mark);
     }
 
-    void undo(std::size_t v_cp, std::size_t r_cp) {
-        for (std::size_t i = var_trail.size(); i-- > v_cp;) x[var_trail[i]] = -1;
-        var_trail.resize(v_cp);
-        for (std::size_t i = row_trail.size(); i-- > r_cp;) {
-            const auto& snap = row_trail[i];
-            target[snap.r] = snap.t;
-            pos_rem[snap.r] = snap.p;
-            neg_rem[snap.r] = snap.n;
+private:
+    // Examine the unassigned terms of row r as long as the row can force something; assign the forced values.
+    bool settle_row(int r) {
+        RowState& rs = row[r];
+        const int begin = S->row_begin[r];
+        const int end = S->row_begin[r + 1];
+        for (;;) {
+            if (rs.slack[0] >= rs.max_magnitude && rs.slack[1] >= rs.max_magnitude) return true;
+            bool changed = false;
+            if (rs.scan_all) {
+                for (int i = begin; i < end; ++i) {
+                    if (x[S->terms[i].var] != -1) continue;
+                    if (!settle_term(rs, i, changed)) return false;
+                }
+            } else {
+                for (uint64_t todo = rs.open; todo; todo &= todo - 1) {
+                    const int k = __builtin_ctzll(todo);
+                    if (!((rs.open >> k) & 1)) continue;   // assigned meanwhile (through an implication)
+                    if (!settle_term(rs, begin + k, changed)) return false;
+                }
+            }
+            if (!changed) return true;   // a full pass without a new assignment: nothing more to force
         }
-        row_trail.resize(r_cp);
+    }
+
+    // Term i of a row whose variable is unassigned: assign it if only one value keeps the row satisfiable.
+    bool settle_term(RowState& rs, int i, bool& changed) {
+        const Term& term = S->terms[i];
+        const int magnitude = std::abs(term.coeff);
+        const int side_of_zero = term.coeff > 0 ? 1 : 0;
+        const bool zero_impossible = magnitude > rs.slack[side_of_zero];
+        const bool one_impossible = magnitude > rs.slack[side_of_zero ^ 1];
+        if (zero_impossible && one_impossible) return false;
+        if (zero_impossible || one_impossible) {
+            if (!assign(term.var, zero_impossible ? 1 : 0)) return false;
+            changed = true;
+        }
+        return true;
     }
 };

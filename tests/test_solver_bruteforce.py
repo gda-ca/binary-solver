@@ -21,10 +21,10 @@ def random_system(rng, nvars, nrows):
         elif kind == 'imp':
             a, b = rng.sample(range(1, nvars + 1), 2); lines.append(f'x_{a} <= x_{b}'); preds.append(lambda x, a=a, b=b: x[a - 1] <= x[b - 1])
         elif kind == 'xor':
-            a, b = rng.sample(range(1, nvars + 1), 2); lines.append(f'x_{a} != x_{b}'); preds.append(lambda x, a=a, b=b: x[a - 1] != x[b - 1])
+            a, b = rng.sample(range(1, nvars + 1), 2); lines.append(f'x_{a} + x_{b} = 1'); preds.append(lambda x, a=a, b=b: x[a - 1] != x[b - 1])
         else:
-            a = rng.randint(1, nvars); v = rng.randint(0, 1); lines.append(f'x_{a} != {1 - v}'); preds.append(lambda x, a=a, v=v: x[a - 1] == v)
-    lines.append(f'x_{nvars} + 0*x_{nvars} = x_{nvars}'.replace(f'= x_{nvars}', '= 0') if False else f'0*x_{nvars} = 0')   # pins nvars
+            a = rng.randint(1, nvars); v = rng.randint(0, 1); lines.append(f'x_{a} = {v}'); preds.append(lambda x, a=a, v=v: x[a - 1] == v)
+    lines.append(f'0*x_{nvars} = 0')   # declares x_nvars, so that every system has exactly nvars unknowns
     return '\n'.join(lines) + '\n', preds
 
 def brute(nvars, preds):

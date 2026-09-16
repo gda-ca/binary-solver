@@ -22,21 +22,21 @@ src/solve_omp_opt --base-property equations/dedup/simplified_equations.txt \
     --out-file out/ncca_panel.bin
 ```
 
-Total base solutions 147,309,433; elapsed 43 s (12 threads, Apple M2 Max).  Rules of the
+Total base solutions 147,309,433 (metadata of the run: `docs/results/ncca_panel_metadata.json`).  Rules of the
 class with each property:
 
 | property | rules |
 |---|---|
 | axis_reflection_symmetric | 1 |
 | black_white_symmetric | 1,447 |
-| center_blind | 0 |
-| diagonal_only | 0 |
+| center_blind | 144 |
+| diagonal_only | 9 |
 | diagonal_reflection_symmetric | 1 |
-| diagonal_totalistic | 0 |
+| diagonal_totalistic | 1 |
 | isotropic_non_totalistic | 1 |
 | life_like | 1 |
 | ortho_diag_semitotalistic | 1 |
-| orthogonal_totalistic | 0 |
+| orthogonal_totalistic | 1 |
 | outer_totalistic | 1 |
 | reflection_anti_diagonal | 173 |
 | reflection_left_right | 2,667 |
@@ -45,11 +45,34 @@ class with each property:
 | rotation_180 | 21 |
 | rotation_symmetric | 5 |
 | totalistic | 0 |
-| von_neumann | 0 |
+| von_neumann | 9 |
 
-(The nine rigid translations are the only rules with the full symmetries; the 1,447 black–white symmetric rules and the
-2,667 rules with one axis reflection are the largest symmetric subclasses; no rule of the class is totalistic,
-orthogonal- or diagonal-totalistic, centre-blind, or restricted to the von Neumann or diagonal cross.)
+The nine rigid translations are the only rules with the full symmetries; the 1,447 black–white symmetric rules and
+the 2,667 rules with one axis reflection are the largest symmetric subclasses.  No rule of the class is totalistic;
+the 144 centre-blind rules, the 9 von Neumann rules and the 9 diagonal-only rules agree with the neighbourhood-subset
+counts below (`independent_u`, `von_neumann`, `diagonal_von_neumann`), and each of these counts is reproduced by
+enumerating the concatenated system directly.
+
+*Correction.*  An earlier run of this panel (April 2026, with a previous version of the classifier compilation)
+reported 0 for `center_blind`, `diagonal_only`, `diagonal_totalistic`, `orthogonal_totalistic` and `von_neumann`:
+classifiers whose systems contain fixed values `x_w = c` were compiled with the wrong parity relative to the
+constant node of the union–find, so every such classifier tested as false.  The present numbers come from the
+current solver and were cross-checked against direct enumeration.
+
+## Further restricted families (checked by `tests/smoke_test.sh`)
+
+NCCAs that in addition satisfy one classifier, counted with the base system concatenated with the classifier's system
+(`cat equations/dedup/simplified_equations.txt equations/dedup/<name>_equations.txt > out/x.txt; src/solve_omp_opt
+--base-property out/x.txt --count-only`):
+
+| classifier | rules |
+|---|---|
+| `v0_static` (an isolated live cell stays), also `isolated_particle_static` | 31,206,669 |
+| `sparse_frozen` | 737,729 |
+| `center_monotone` | 42,979 |
+| `independent_a` | 21,020 |
+| `independent_b` | 1,756 |
+| `monotone` | 9 |
 
 ## Neighbourhood subsets
 

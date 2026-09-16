@@ -30,11 +30,14 @@ and the constants 0, 1 (complemented variables `!x` are also allowed).  Three re
 | inequation | `f(A) != f(B);` | `x_A + x_B = 1` (exclusive or) |
 
 The generator (`tools/generate_functional_equation_system.py`) substitutes every assignment of the free variables
-(2^9 = 512 for an identity in all nine cells), turning each instance into a relation between concrete entries `x_w`;
-it then substitutes the entries fixed by constant identities (every built-in family includes `f(0,…,0) = 0` and
-`f(1,…,1) = 1`, so `x_0` and `x_511` disappear), drops tautologies, and deduplicates.  The result is a sparse text
-system over the 510 remaining unknowns `x_1 … x_510`; the raw (pre-deduplication) instances are kept in
-`equations/raw/` for auditing.
+(2^9 = 512 for an identity in all nine cells), turning each instance into a relation between concrete entries `x_w`.
+The entries `x_0 = f(0,…,0)` and `x_511 = f(1,…,1)` are not unknowns of the solver but the constants 0 and 1 (every
+family considered here contains the rigid translations, for which they hold; an identity file that fixes them
+otherwise is rejected), and are always eliminated.  Every other entry that an identity fixes (`f(1,0,…,0) = 0`, say)
+is substituted into the remaining equations and kept as a one-variable equation `x_w = c`, so that the compiled
+system still states it (`--no-substitute-fixed` skips the substitution).  Tautologies are dropped, the equations
+deduplicated.  The result is a sparse text system over the 510 remaining unknowns `x_1 … x_510`; the raw
+(pre-deduplication) instances are kept in `equations/raw/` for auditing.
 
 ## Number conservation
 
