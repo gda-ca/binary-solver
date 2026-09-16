@@ -23,7 +23,7 @@ classification of the class and the computationally universal rule *Domino*); th
 | `tools/generate_functional_equation_system.py` | compiles a `.func` identity file (written with `f(...)`) into a sparse equation system (instantiation over all 2^9 assignments, substitution of fixed values, deduplication) |
 | `tools/catalog.py` | Python reader for both output formats (hex tables, property masks, catalogue indices) |
 | `tools/decode_solutions.py` | text dump of solution files |
-| `identities/` | 67 identity files: the number-conservation identity and the classifier families (symmetries, totalistic classes, monotonicity, permutivity, single-site irrelevance, one-particle / one-hole microdynamics); see `identities/README.md` |
+| `identities/` | 66 identity files: the number-conservation identity and the classifier families (symmetries, totalistic classes, monotonicity, permutivity, single-site irrelevance, one-particle / one-hole microdynamics); see `identities/README.md` |
 | `equations/dedup/` | the compiled equation systems of all identities (input of the solver); `simplified_equations.txt` is the NCCA base system (399 rows) |
 | `equations/raw/` | the instantiated equations before deduplication, one block per assignment, for auditing |
 | `docs/EQUATIONS.md` | the mathematics: table encoding, the number-conservation identity, how identities become equations and checks |
@@ -94,7 +94,7 @@ search state is a few kilobytes per thread.
 ## Provenance and citation
 
 Developed by Witold Bołt within the *int-solver* research project on binary Moore number-conserving cellular
-automata (2026), with AI assistance (the file headers record which model wrote and which reviewed each solver
-version).  The count 147,309,433 was reproduced with an independently constructed equation system and, in the
+automata (2026), with AI assistance (the header of the baseline `src/solve_omp.cpp` records the model that wrote it and the one
+that reviewed it; the optimised solver and the tooling were developed and tested iteratively in the same way).  The count 147,309,433 was reproduced with an independently constructed equation system and, in the
 structural paper, recounted exactly from the de Bruijn-graph orientation structure of the class.  If you use the
 solver or the catalogue, please cite the papers listed in `CITATION.cff` (to be updated on publication).  License: MIT.
