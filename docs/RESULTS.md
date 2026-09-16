@@ -22,8 +22,8 @@ src/solve_omp_opt --base-property equations/dedup/simplified_equations.txt \
     --out-file out/ncca_panel.bin
 ```
 
-Total base solutions 147,309,433 (metadata of the run: `docs/results/ncca_panel_metadata.json`).  Rules of the
-class with each property:
+Total base solutions 147,309,433; elapsed 119 s (12 threads, Apple M2 Max, idle; metadata of the run:
+`docs/results/ncca_panel_metadata.json`).  Rules of the class with each property:
 
 | property | rules |
 |---|---|

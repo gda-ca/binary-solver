@@ -88,18 +88,21 @@ depend on the north-west cell.
 
 ## Performance
 
-All figures are for an **Apple M2 Max** (12 cores, MacBook Pro); the Max chips have much more multi-processing
-capacity than the lower M-series lines, on which the solver will be slower (not tested).
+All figures are for an **Apple M2 Max** (12 cores, MacBook Pro, otherwise idle); the Max chips have much more
+multi-processing capacity than the lower M-series lines, on which the solver will be slower (not tested).
 
-The search does about two nodes per rule (propagation runs to a fixpoint, so almost no branch is a dead end) and
-some 35 variable assignments per rule.  Measured back-to-back against the previous version of the solver on the same
-machine while it was fully loaded by another 12-core job, the current version enumerates the 31,206,669 NCCAs that
-keep an isolated live cell static in 15.9 s instead of 40.8 s (2.6× faster); the previous version counted the full
-class in 2 min 22 s on a lightly loaded machine, the current one in 2 min 29 s on the fully loaded machine, and the
-19-property panel with all 147,309,433 rules written (9.9 GB) took 4 min 4 s under the same load — so expect
-roughly a minute for the full count and two for the panel on an idle M2 Max.  The restricted family without
-dependence on one corner cell (21,020 rules) takes 0.1 s.  Memory is negligible: the search state is a few kilobytes
-per thread plus the output buffers; the search scales with the number of cores.
+| run (12 threads) | previous version | current version |
+|---|---|---|
+| all 147,309,433 NCCAs, count only | 135 s | 73 s |
+| the 31,206,669 NCCAs that keep an isolated live cell static, count only | 18.7–20.1 s | 7.6–7.8 s |
+| all NCCAs classified against the 19-property panel, every rule written (9.9 GB) | 43 s recorded in April (older version, see `docs/RESULTS.md`) | 119 s |
+| the 21,020 NCCAs without dependence on one corner cell | | 0.04 s |
+
+About 2 million rules per second on the full class, 4 million on the restricted family.  The search does about two
+nodes per rule (propagation runs to a fixpoint, so almost no branch is a dead end) and some 35 variable assignments
+per rule; the remaining cost is the propagation itself.  Memory is negligible: the search state is a few kilobytes
+per thread plus the output buffers; the search scales with the number of cores (the top of the tree is split into
+OpenMP tasks down to `--spawn-depth`).
 
 ## Background, provenance and citation
 
