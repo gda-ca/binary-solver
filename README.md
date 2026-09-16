@@ -26,6 +26,7 @@ classification of the class and the computationally universal rule *Domino*); th
 | `identities/` | 66 identity files: the number-conservation identity and the classifier families (symmetries, totalistic classes, monotonicity, permutivity, single-site irrelevance, one-particle / one-hole microdynamics); see `identities/README.md` |
 | `equations/dedup/` | the compiled equation systems of all identities (input of the solver, one file per identity file); `simplified_equations.txt` is the NCCA base system (399 rows) |
 | `equations/raw/` | the instantiated equations before deduplication, one block per assignment, for auditing |
+| `docs/TECHNICAL_REPORT.md` | technical report on the algorithm and its implementation: slack bookkeeping and the forcing lemmas, fixpoint propagation and why the search tree is the solution set, data structures and per-step costs, variable order experiments, the backlog-driven parallel decomposition, classification, correctness, measurements |
 | `docs/EQUATIONS.md` | the mathematics: table encoding, the number-conservation identity, how identities become equations and checks |
 | `docs/FORMATS.md` | file formats (`.func`, equation text, `CPM1`, metadata JSON, the legacy shard layout of the published catalogue) and the command line |
 | `docs/RESULTS.md` | reproducible counts (147,309,433 NCCAs; the classifier panel; restricted families; neighbourhood subsets); `docs/results/` holds the metadata JSON of the panel run |
