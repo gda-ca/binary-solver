@@ -17,8 +17,7 @@ classification of the class and the computationally universal rule *Domino*); th
 
 | path | content |
 |---|---|
-| `src/solve_omp_opt.cpp` | the solver (C++23, OpenMP): base identity system + up to 64 classifier systems; parallel depth-first enumeration with propagation; binary output `CPM1` + JSON metadata |
-| `src/solve_omp.cpp` | the earlier baseline (same enumeration, no classifiers, one plain 64-byte record per solution per thread shard); it produced the original 8.8 GB catalogue `worker_*.bin` |
+| `src/solve_omp_opt.cpp` | the solver (C++23, OpenMP, single file): base identity system + up to 64 classifier systems; parallel depth-first enumeration with propagation; binary output `CPM1` + JSON metadata |
 | `build.sh` | build wrapper (macOS with Homebrew `libomp`, Linux with `g++`) |
 | `tools/generate_functional_equation_system.py` | compiles a `.func` identity file (written with `f(...)`) into a sparse equation system (instantiation over all 2^9 assignments, substitution of fixed values, deduplication) |
 | `tools/catalog.py` | Python reader for both output formats (hex tables, property masks, catalogue indices) |
@@ -27,7 +26,7 @@ classification of the class and the computationally universal rule *Domino*); th
 | `equations/dedup/` | the compiled equation systems of all identities (input of the solver); `simplified_equations.txt` is the NCCA base system (399 rows) |
 | `equations/raw/` | the instantiated equations before deduplication, one block per assignment, for auditing |
 | `docs/EQUATIONS.md` | the mathematics: table encoding, the number-conservation identity, how identities become equations and checks |
-| `docs/FORMATS.md` | file formats (`.func`, equation text, `CPM1`, plain shards, metadata JSON) and the command line |
+| `docs/FORMATS.md` | file formats (`.func`, equation text, `CPM1`, metadata JSON, the legacy shard layout of the published catalogue) and the command line |
 | `docs/RESULTS.md` | reproducible counts (147,309,433 NCCAs; the classifier panel; neighbourhood subsets) |
 | `tests/` | generator tests (`pytest`) and an end-to-end smoke test (`tests/smoke_test.sh`, a few seconds) |
 
@@ -80,8 +79,9 @@ depend on the north-west cell.
    values, XOR relations between two variables, implications, and generic rows evaluated directly.  Every leaf
    (a complete rule) is tested against all of them and written with its 64-bit mask.  Counts per property and
    per exact mask are accumulated per thread and reported in the JSON metadata.
-4. **Output.**  Per-thread shards are concatenated into one `CPM1` file (header + fixed-size records); the
-   baseline `solve_omp` writes plain 64-byte records (`worker_<t>.bin`).  `tools/catalog.py` reads both.
+4. **Output.**  Per-thread shards are concatenated into one `CPM1` file (header + fixed-size records).
+   `tools/catalog.py` reads it, and also the legacy plain-shard layout (`worker_<t>.bin`, 64 bytes per rule, no
+   header) in which the original catalogue of the NCCA papers was written by an earlier version of the solver.
 
 ## Performance
 
@@ -94,7 +94,7 @@ search state is a few kilobytes per thread.
 ## Provenance and citation
 
 Developed by Witold Bołt within the *int-solver* research project on binary Moore number-conserving cellular
-automata (2026), with AI assistance (the header of the baseline `src/solve_omp.cpp` records the model that wrote it and the one
-that reviewed it; the optimised solver and the tooling were developed and tested iteratively in the same way).  The count 147,309,433 was reproduced with an independently constructed equation system and, in the
+automata (2026), with AI assistance (the solver and the tooling were drafted by language models and developed, tested and
+validated iteratively; every count was cross-checked as described in `docs/RESULTS.md`).  The count 147,309,433 was reproduced with an independently constructed equation system and, in the
 structural paper, recounted exactly from the de Bruijn-graph orientation structure of the class.  If you use the
 solver or the catalogue, please cite the papers listed in `CITATION.cff` (to be updated on publication).  License: MIT.

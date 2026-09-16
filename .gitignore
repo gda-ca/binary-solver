@@ -1,5 +1,4 @@
 # compiled binaries
-src/solve_omp
 src/solve_omp_opt
 src/solve_omp_opt_zstd
 *.o

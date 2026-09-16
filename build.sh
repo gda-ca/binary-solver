@@ -2,7 +2,6 @@
 # Build wrapper for the C++ solvers of binary-solver.
 #
 # Usage (from repo root):
-#   ./build.sh src/solve_omp          # builds src/solve_omp.cpp -> src/solve_omp
 #   ./build.sh src/solve_omp_opt      # builds src/solve_omp_opt.cpp -> src/solve_omp_opt
 #   CXXFLAGS=-DUSE_ZSTD ./build.sh src/solve_omp_opt_zstd
 #
@@ -20,7 +19,7 @@ OS="$(uname -s)"
 TARGET="$1"
 
 if [[ -z "$TARGET" ]]; then
-    echo "Usage: $0 <target-without-.cpp> (e.g. src/solve_omp)"
+    echo "Usage: $0 <target-without-.cpp> (e.g. src/solve_omp_opt)"
     exit 1
 fi
 

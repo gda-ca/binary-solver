@@ -47,9 +47,6 @@ solve_omp_opt --base-property BASE.txt [--property name=PATH]... [--threads N] [
 * `--write-nonzero-masks-only`: keep only solutions that satisfy at least one classifier (the counts still cover all).
 * `--threads`, `--spawn-depth` (default 8): tuning of the OpenMP task decomposition; `--report-every K`: progress lines.
 
-The baseline `src/solve_omp` takes `equations.txt [--threads N] [--spawn-depth D] [--report-every K] [--count-only]
-[--out-dir DIR]` and writes one plain shard per thread.
-
 ## `CPM1` output
 
 | offset | size | content |
@@ -67,15 +64,17 @@ The JSON side file (`ca_property_mask_v1`) records the base system (path, `nvars
 name, path, number of rows and of compiled checks), `total_base_solutions`, `written_solution_records`,
 `elapsed_seconds`, `property_counts` (per property) and `exact_mask_counts` (per distinct mask).
 
-## Plain shards (`solve_omp --out-dir`)
+## Legacy plain shards (the layout of the published catalogue)
 
-`worker_<t>.bin`, no header, `8·⌈nvars/64⌉` bytes per solution (64 bytes for 510 unknowns), same bit layout.  The
+An earlier version of the solver wrote one file per thread, `worker_<t>.bin`, without header, `8·⌈nvars/64⌉` bytes
+per solution (64 bytes for 510 unknowns), same bit layout as a `CPM1` record without mask.  The
 *catalogue index* of a rule is its position in the concatenation of the shards in glob (alphabetical) order —
 `worker_0, worker_1, worker_10, worker_11, worker_2, …`.  The original catalogue of the 147,309,433 NCCAs is such a
-set of 12 shards (8.8 GB); it is not part of this repository but is reproduced by `solve_omp` from
-`equations/dedup/simplified_equations.txt` in about a minute (the assignment of rules to shards, hence the catalogue
-indices, depends on the thread count and scheduling; the *content hash* of a rule — sha256 of its hex table,
-`tools/catalog.py: stable_id` — is the scheduling-independent identifier).
+set of 12 shards (8.8 GB); it is not part of this repository.  The same rules are produced by `solve_omp_opt` from
+`equations/dedup/simplified_equations.txt` in `CPM1` form (`out/ncca.bin.part.<t>` are its per-thread shards before
+concatenation).  The assignment of rules to threads, hence any position-based index, depends on the thread count and
+scheduling; the *content hash* of a rule — sha256 of its hex table, `tools/catalog.py: stable_id` — is the
+scheduling-independent identifier.
 
 ## Reading the outputs
 

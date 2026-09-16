@@ -7,8 +7,8 @@ Two binary layouts exist:
   total_records; little-endian <IIIIIQ>), then one record per solution: ``mask_bytes`` bytes of property mask
   (little-endian, bit i = property i holds) followed by ``solution_bytes`` bytes holding the variables x_1..x_nvars as a
   little-endian bit string (bit w-1 = x_w).  A JSON side file (same stem) describes the properties and the counts.
-* plain shards (solve_omp --out-dir): files worker_<t>.bin, one thread each, no header, 64 bytes per solution (the 510
-  variables x_1..x_510 packed the same way).  The catalogue index of a rule is its position in the concatenation of the
+* legacy plain shards (an earlier solver version; the layout of the published catalogue): files worker_<t>.bin, one thread
+  each, no header, 64 bytes per solution (the 510 variables x_1..x_510 packed the same way).  The catalogue index of a rule is its position in the concatenation of the
   shards in glob (alphabetical) order.
 
 For the number-conserving family the variables are the truth-table entries x_w = f(window w), w = 1..510, with the two
@@ -70,7 +70,7 @@ class CPM1:
     def names(self, mask: int) -> list[str]: return [n for b, n in self.properties if mask >> b & 1]
 
 class Shards:
-    """plain shards worker_*.bin of solve_omp (64 bytes per rule); catalogue index = position in glob order"""
+    """legacy plain shards worker_*.bin (64 bytes per rule); catalogue index = position in glob order"""
     def __init__(self, directory: str, nvars: int = 510):
         self.files = sorted(glob.glob(os.path.join(directory, 'worker_*.bin'))); assert self.files, directory
         self.nvars = nvars; self.rec = ((nvars + 63) // 64) * 8
