@@ -16,9 +16,6 @@
 #include "search.hpp"
 #include "output.hpp"
 
-#include <atomic>
-#include <memory>
-
 // The first variable of the branching order, from position pos on, that is still unassigned (nvars if none).
 static int next_unassigned(const WorkerState& state, int pos) {
     const SearchSystem& S = *state.S;
