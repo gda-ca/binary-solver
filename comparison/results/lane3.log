@@ -1,0 +1,24 @@
+[02:25:29] sharpsat-td on independent_a (cap 10 min)
+    {"tool": "sharpsat-td", "family": "independent_a", "count": 21020, "expected": 21020, "correct": true, "seconds": 228.722, "threads": 1, "note": "CNF 49168 vars, 175182 clauses; exit 0", "runner": "sharpsat-td", "when": "2026-09-25T02:29:18"}
+[02:29:18] sharpsat-td on sparse_frozen (cap 30 min)
+    {"tool": "sharpsat-td", "family": "sparse_frozen", "count": 737729, "expected": 737729, "correct": true, "seconds": 71.492, "threads": 1, "note": "CNF 48660 vars, 172939 clauses; exit 0", "runner": "sharpsat-td", "when": "2026-09-25T02:30:30"}
+[02:30:30] sharpsat-td on v0_static (cap 60 min)
+    {"tool": "sharpsat-td", "family": "v0_static", "count": 31206669, "expected": 31206669, "correct": true, "seconds": 210.591, "threads": 1, "note": "CNF 48660 vars, 172903 clauses; exit 0", "runner": "sharpsat-td", "when": "2026-09-25T02:34:00"}
+[02:34:00] sharpsat-td on full (cap 120 min)
+    {"tool": "sharpsat-td", "family": "full", "count": 147309433, "expected": 147309433, "correct": true, "seconds": 484.399, "threads": 1, "note": "CNF 48660 vars, 172894 clauses; exit 0", "runner": "sharpsat-td", "when": "2026-09-25T02:42:05"}
+[02:42:05] approxmc on independent_a (cap 10 min)
+    {"tool": "approxmc", "family": "independent_a", "count": 18176, "expected": 21020, "correct": false, "seconds": 16.642, "threads": 1, "note": "approximate: 71 * 2^8; ratio to exact 0.865 (guarantee within 1.8x with probability 0.8)", "runner": "approxmc", "when": "2026-09-25T02:42:22"}
+[02:42:22] approxmc on sparse_frozen (cap 30 min)
+    {"tool": "approxmc", "family": "sparse_frozen", "count": 770048, "expected": 737729, "correct": false, "seconds": 2.748, "threads": 1, "note": "approximate: 47 * 2^14; ratio to exact 1.044 (guarantee within 1.8x with probability 0.8)", "runner": "approxmc", "when": "2026-09-25T02:42:25"}
+[02:42:25] approxmc on v0_static (cap 60 min)
+    {"tool": "approxmc", "family": "v0_static", "count": 30932992, "expected": 31206669, "correct": false, "seconds": 26.857, "threads": 1, "note": "approximate: 59 * 2^19; ratio to exact 0.991 (guarantee within 1.8x with probability 0.8)", "runner": "approxmc", "when": "2026-09-25T02:42:52"}
+[02:42:52] approxmc on full (cap 120 min)
+    {"tool": "approxmc", "family": "full", "count": 150994944, "expected": 147309433, "correct": false, "seconds": 192.293, "threads": 1, "note": "approximate: 72 * 2^21; ratio to exact 1.025 (guarantee within 1.8x with probability 0.8)", "runner": "approxmc", "when": "2026-09-25T02:46:04"}
+[02:46:04] pysat-cadical on independent_a (cap 10 min)
+    {"tool": "pysat-cadical-blocking", "family": "independent_a", "count": 21020, "expected": 21020, "correct": true, "seconds": 29.2, "threads": 1, "note": "CNF 49168 vars, 175182 clauses; one blocking clause per solution", "runner": "pysat-cadical", "when": "2026-09-25T02:46:34"}
+[02:46:34] pysat-cadical on sparse_frozen (cap 30 min)
+    {"tool": "pysat-cadical-blocking", "family": "sparse_frozen", "count": 737729, "expected": 737729, "correct": true, "seconds": 853.555, "threads": 1, "note": "CNF 48660 vars, 172939 clauses; one blocking clause per solution", "runner": "pysat-cadical", "when": "2026-09-25T03:00:48"}
+[03:00:48] pysat-cadical on v0_static (cap 60 min)
+    {"tool": "pysat-cadical", "family": "v0_static", "count": null, "expected": 31206669, "correct": null, "seconds": 3600.0, "note": "timed out after 60 min", "runner": "pysat-cadical", "when": "2026-09-25T04:00:48"}
+[04:00:48] z3 on independent_a (cap 10 min)
+    {"tool": "z3", "family": "independent_a", "count": null, "expected": 21020, "correct": null, "seconds": 600.0, "note": "timed out after 10 min", "runner": "z3", "when": "2026-09-25T04:10:48"}

@@ -1,0 +1,20 @@
+[01:01:36] binary-solver-1 on independent_a (cap 10 min)
+    {"tool": "binary-solver", "family": "independent_a", "count": 21020, "expected": 21020, "correct": true, "seconds": 0.417, "threads": 1, "note": "count only (wall time of the whole process)", "runner": "binary-solver-1", "when": "2026-09-25T01:01:37"}
+[01:01:37] binary-solver-12 on independent_a (cap 10 min)
+    {"tool": "binary-solver", "family": "independent_a", "count": 21020, "expected": 21020, "correct": true, "seconds": 0.034, "threads": 12, "note": "count only (wall time of the whole process)", "runner": "binary-solver-12", "when": "2026-09-25T01:01:37"}
+[01:01:37] ortools-cpsat on independent_a (cap 10 min)
+    {"tool": "ortools-cpsat", "family": "independent_a", "count": 21020, "expected": 21020, "correct": true, "seconds": 577.925, "threads": 1, "note": "status=OPTIMAL, enumerate_all_solutions with a Python callback", "runner": "ortools-cpsat", "when": "2026-09-25T01:11:17"}
+[01:11:17] minizinc-gecode-1 on independent_a (cap 10 min)
+    {"tool": "minizinc-gecode", "family": "independent_a", "count": 0, "expected": 21020, "correct": false, "seconds": 0.808, "threads": 1, "note": "flattening 1.3 s not included; search input_order; fzn solver exit 1", "runner": "minizinc-gecode-1", "when": "2026-09-25T01:11:19"}
+[01:11:19] minizinc-gecode-12 on independent_a (cap 10 min)
+    {"tool": "minizinc-gecode", "family": "independent_a", "count": 0, "expected": 21020, "correct": false, "seconds": 0.033, "threads": 12, "note": "flattening 0.2 s not included; search input_order; fzn solver exit 1", "runner": "minizinc-gecode-12", "when": "2026-09-25T01:11:20"}
+[01:11:20] minizinc-chuffed on independent_a (cap 10 min)
+    {"tool": "minizinc-chuffed", "family": "independent_a", "count": null, "seconds": 0.20533037185668945, "note": "no result; exit 1; \"oldbolt-Documents-solvw-omp/322726f8-aa97-43b1-aa23-83eb6a7da472/scratchpad/binary-solver/out/comparison/ncca_independent_a.mzn', '--fzn', '/private/tmp/claude-501/-Users-witoldbolt-Documents-solvw-omp/322726f8-aa97-43b1-aa23-83eb6a7da472/scratchpad/binary-solver/out/comparison/ncca_independent_a_chuffed.fzn', '-o', '/private/tmp/claude-501/-Users-witoldbolt-Documents-solvw-omp/322726f8-aa97-43b1-aa23-83eb6a7da472/scratchpad/binary-solver/out/comparison/x.ozn']' returned non-zero exit status 1.\\n\"", "runner": "minizinc-chuffed", "when": "2026-09-25T01:11:20"}
+[01:11:20] scip-count on independent_a (cap 10 min)
+    {"tool": "scip-count", "family": "independent_a", "count": 21020, "expected": 21020, "correct": true, "seconds": 7.139, "threads": 1, "note": "SCIP 10.0 count(), status infeasible", "runner": "scip-count", "when": "2026-09-25T01:11:28"}
+[01:11:28] approxmc on independent_a (cap 10 min)
+    {"tool": "approxmc", "family": "independent_a", "count": 18176, "expected": 21020, "correct": false, "seconds": 14.744, "threads": 1, "note": "approximate: 71 * 2^8; ratio to exact 0.865 (guarantee within 1.8x with probability 0.8)", "runner": "approxmc", "when": "2026-09-25T01:11:43"}
+[01:11:43] pysat-cadical on independent_a (cap 10 min)
+    {"tool": "pysat-cadical-blocking", "family": "independent_a", "count": 21020, "expected": 21020, "correct": true, "seconds": 26.598, "threads": 1, "note": "CNF 49168 vars, 175182 clauses; one blocking clause per solution", "runner": "pysat-cadical", "when": "2026-09-25T01:12:09"}
+[01:12:09] z3 on independent_a (cap 10 min)
+    {"tool": "z3", "family": "independent_a", "count": null, "expected": 21020, "correct": null, "seconds": 600.0, "note": "timed out after 10 min", "runner": "z3", "when": "2026-09-25T01:22:09"}

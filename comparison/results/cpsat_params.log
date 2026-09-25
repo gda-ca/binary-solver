@@ -1,0 +1,6 @@
+{"tool": "ortools-cpsat[nolin]", "family": "independent_a", "count": 21020, "expected": 21020, "correct": true, "seconds": 3.378, "threads": 1, "note": "status=OPTIMAL"}
+[nolin done or killed]
+[fixed done or killed]
+{"tool": "ortools-cpsat[fixed_nolin]", "family": "independent_a", "count": 21020, "expected": 21020, "correct": true, "seconds": 3.119, "threads": 1, "note": "status=OPTIMAL"}
+[fixed_nolin done or killed]
+[nopresolve done or killed]

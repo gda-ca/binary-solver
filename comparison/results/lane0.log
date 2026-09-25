@@ -1,0 +1,25 @@
+[01:22:14] binary-solver-1 on independent_a (cap 10 min)
+    {"tool": "binary-solver", "family": "independent_a", "count": 21020, "expected": 21020, "correct": true, "seconds": 0.123, "threads": 1, "note": "count only (wall time of the whole process)", "runner": "binary-solver-1", "when": "2026-09-25T01:22:15"}
+[01:22:15] binary-solver-1 on sparse_frozen (cap 30 min)
+    {"tool": "binary-solver", "family": "sparse_frozen", "count": 737729, "expected": 737729, "correct": true, "seconds": 0.658, "threads": 1, "note": "count only (wall time of the whole process)", "runner": "binary-solver-1", "when": "2026-09-25T01:22:15"}
+[01:22:15] binary-solver-1 on v0_static (cap 60 min)
+    {"tool": "binary-solver", "family": "v0_static", "count": 31206669, "expected": 31206669, "correct": true, "seconds": 27.01, "threads": 1, "note": "count only (wall time of the whole process)", "runner": "binary-solver-1", "when": "2026-09-25T01:22:42"}
+[01:22:42] binary-solver-1 on full (cap 120 min)
+    {"tool": "binary-solver", "family": "full", "count": 147309433, "expected": 147309433, "correct": true, "seconds": 127.379, "threads": 1, "note": "count only (wall time of the whole process)", "runner": "binary-solver-1", "when": "2026-09-25T01:24:50"}
+[01:24:50] binary-solver-12 on independent_a (cap 10 min)
+    {"tool": "binary-solver", "family": "independent_a", "count": 21020, "expected": 21020, "correct": true, "seconds": 0.049, "threads": 12, "note": "count only (wall time of the whole process)", "runner": "binary-solver-12", "when": "2026-09-25T01:24:50"}
+[01:24:50] binary-solver-12 on sparse_frozen (cap 30 min)
+    {"tool": "binary-solver", "family": "sparse_frozen", "count": 737729, "expected": 737729, "correct": true, "seconds": 0.118, "threads": 12, "note": "count only (wall time of the whole process)", "runner": "binary-solver-12", "when": "2026-09-25T01:24:50"}
+[01:24:50] binary-solver-12 on v0_static (cap 60 min)
+    {"tool": "binary-solver", "family": "v0_static", "count": 31206669, "expected": 31206669, "correct": true, "seconds": 3.446, "threads": 12, "note": "count only (wall time of the whole process)", "runner": "binary-solver-12", "when": "2026-09-25T01:24:54"}
+[01:24:54] binary-solver-12 on full (cap 120 min)
+    {"tool": "binary-solver", "family": "full", "count": 147309433, "expected": 147309433, "correct": true, "seconds": 16.369, "threads": 12, "note": "count only (wall time of the whole process)", "runner": "binary-solver-12", "when": "2026-09-25T01:25:10"}
+[01:25:10] minizinc-gecode-12 on independent_a (cap 10 min)
+    {"tool": "minizinc-gecode", "family": "independent_a", "count": 21020, "expected": 21020, "correct": true, "seconds": 0.455, "threads": 12, "note": "flattening 0.2 s not included; search input_order; fzn solver exit 0", "runner": "minizinc-gecode-12", "when": "2026-09-25T01:25:11"}
+[01:25:11] minizinc-gecode-12 on sparse_frozen (cap 30 min)
+    {"tool": "minizinc-gecode", "family": "sparse_frozen", "count": 737729, "expected": 737729, "correct": true, "seconds": 15.316, "threads": 12, "note": "flattening 0.2 s not included; search input_order; fzn solver exit 0", "runner": "minizinc-gecode-12", "when": "2026-09-25T01:25:26"}
+[01:25:26] minizinc-gecode-12 on v0_static (cap 60 min)
+    {"tool": "minizinc-gecode", "family": "v0_static", "count": 31206669, "expected": 31206669, "correct": true, "seconds": 636.848, "threads": 12, "note": "flattening 0.2 s not included; search input_order; fzn solver exit 0", "runner": "minizinc-gecode-12", "when": "2026-09-25T01:36:03"}
+[01:36:03] minizinc-gecode-12 on full (cap 120 min)
+    {"tool": "minizinc-gecode", "family": "full", "count": 147309433, "expected": 147309433, "correct": true, "seconds": 2965.308, "threads": 12, "note": "flattening 0.2 s not included; search input_order; fzn solver exit 0", "runner": "minizinc-gecode-12", "when": "2026-09-25T02:25:29"}
+ladder finished Fri Sep 25 07:00:07 CEST 2026

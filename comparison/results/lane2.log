@@ -1,0 +1,14 @@
+[02:25:29] minizinc-gecode-1 on independent_a (cap 10 min)
+    {"tool": "minizinc-gecode", "family": "independent_a", "count": 21020, "expected": 21020, "correct": true, "seconds": 0.415, "threads": 1, "note": "flattening 0.3 s not included; search input_order; fzn solver exit 0", "runner": "minizinc-gecode-1", "when": "2026-09-25T02:25:30"}
+[02:25:30] minizinc-gecode-1 on sparse_frozen (cap 30 min)
+    {"tool": "minizinc-gecode", "family": "sparse_frozen", "count": 737729, "expected": 737729, "correct": true, "seconds": 5.142, "threads": 1, "note": "flattening 0.2 s not included; search input_order; fzn solver exit 0", "runner": "minizinc-gecode-1", "when": "2026-09-25T02:25:35"}
+[02:25:35] minizinc-gecode-1 on v0_static (cap 60 min)
+    {"tool": "minizinc-gecode", "family": "v0_static", "count": 31206669, "expected": 31206669, "correct": true, "seconds": 259.475, "threads": 1, "note": "flattening 0.2 s not included; search input_order; fzn solver exit 0", "runner": "minizinc-gecode-1", "when": "2026-09-25T02:29:55"}
+[02:29:55] minizinc-gecode-1 on full (cap 120 min)
+    {"tool": "minizinc-gecode", "family": "full", "count": 147309433, "expected": 147309433, "correct": true, "seconds": 1302.992, "threads": 1, "note": "flattening 0.2 s not included; search input_order; fzn solver exit 0", "runner": "minizinc-gecode-1", "when": "2026-09-25T02:51:38"}
+[02:51:38] scip-count on independent_a (cap 10 min)
+    {"tool": "scip-count", "family": "independent_a", "count": 21020, "expected": 21020, "correct": true, "seconds": 7.206, "threads": 1, "note": "SCIP 10.0 count(), status infeasible", "runner": "scip-count", "when": "2026-09-25T02:51:46"}
+[02:51:46] scip-count on sparse_frozen (cap 30 min)
+    {"tool": "scip-count", "family": "sparse_frozen", "count": 737729, "expected": 737729, "correct": true, "seconds": 167.186, "threads": 1, "note": "SCIP 10.0 count(), status infeasible", "runner": "scip-count", "when": "2026-09-25T02:54:33"}
+[02:54:33] scip-count on v0_static (cap 60 min)
+    {"tool": "scip-count", "family": "v0_static", "count": null, "expected": 31206669, "correct": null, "seconds": 3600.0, "note": "timed out after 60 min", "runner": "scip-count", "when": "2026-09-25T03:54:34"}

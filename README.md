@@ -26,6 +26,7 @@ classification of the class and the computationally universal rule *Domino*); th
 | `identities/` | 66 identity files: the number-conservation identity and the classifier families (symmetries, totalistic classes, monotonicity, permutivity, single-site irrelevance, one-particle / one-hole microdynamics); see `identities/README.md` |
 | `equations/dedup/` | the compiled equation systems of all identities (input of the solver, one file per identity file); `simplified_equations.txt` is the NCCA base system (399 rows) |
 | `equations/raw/` | the instantiated equations before deduplication, one block per assignment, for auditing |
+| `docs/COMPARISON.md`, `comparison/` | the same enumeration given to general-purpose tools (Gecode, Chuffed, OR-Tools CP-SAT, SCIP `count`, sharpSAT-td, ApproxMC, CaDiCaL, Z3): models, runner, raw results and the comparison table |
 | `docs/TECHNICAL_REPORT.md` | technical report on the algorithm and its implementation: slack bookkeeping and the forcing lemmas, fixpoint propagation and why the search tree is the solution set, data structures and per-step costs, variable order experiments, the backlog-driven parallel decomposition, classification, correctness, measurements |
 | `docs/EQUATIONS.md` | the mathematics: table encoding, the number-conservation identity, how identities become equations and checks |
 | `docs/FORMATS.md` | file formats (`.func`, equation text, `CPM1`, metadata JSON, the legacy shard layout of the published catalogue) and the command line |
@@ -103,7 +104,10 @@ slower (not tested).
 | the 31,206,669 NCCAs that keep an isolated live cell static, count only | 19.7–20.8 s | 3.3–3.4 s |
 | the 21,020 NCCAs without dependence on one corner cell | | 0.02 s |
 
-About 9 million rules per second on the full class.  On a second machine — Lenovo laptop, AMD Ryzen 7 PRO 250
+About 9 million rules per second on the full class.  For comparison, the best general-purpose tool given the same
+equations (Gecode through MiniZinc) enumerates the class in 21.7 min single-threaded and the exact model counter
+sharpSAT-td counts it in 8.1 min, while CP-SAT, SCIP, Chuffed and blocking-clause SAT/SMT enumeration do not finish
+the 31-million-rule subfamily within an hour (`docs/COMPARISON.md`).  On a second machine — Lenovo laptop, AMD Ryzen 7 PRO 250
 (8 cores, 16 threads), 32 GB, Ubuntu 26.04, GCC 15.2, mains power — the same runs take 19.5 s (full class), 30.9 s
 (panel), 3.7 s (isolated cell static) and 0.01 s.  `tests/benchmark.sh [OTHER_SOLVER]` reproduces this table
 (about a minute; with the path to another build of the solver as argument, the count-only runs are repeated with it

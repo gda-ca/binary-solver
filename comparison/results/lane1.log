@@ -1,0 +1,14 @@
+[02:25:29] ortools-cpsat on independent_a (cap 10 min)
+    {"tool": "ortools-cpsat", "family": "independent_a", "count": 21020, "expected": 21020, "correct": true, "seconds": 3.493, "threads": 1, "note": "status=OPTIMAL, enumerate_all_solutions, linearization_level=0, Python callback", "runner": "ortools-cpsat", "when": "2026-09-25T02:25:33"}
+[02:25:33] ortools-cpsat on sparse_frozen (cap 30 min)
+    {"tool": "ortools-cpsat", "family": "sparse_frozen", "count": 737729, "expected": 737729, "correct": true, "seconds": 48.009, "threads": 1, "note": "status=OPTIMAL, enumerate_all_solutions, linearization_level=0, Python callback", "runner": "ortools-cpsat", "when": "2026-09-25T02:26:22"}
+[02:26:22] ortools-cpsat on v0_static (cap 60 min)
+    {"tool": "ortools-cpsat", "family": "v0_static", "count": null, "expected": 31206669, "correct": null, "seconds": 3600.0, "note": "timed out after 60 min", "runner": "ortools-cpsat", "when": "2026-09-25T03:26:22"}
+[03:26:22] minizinc-chuffed on independent_a (cap 10 min)
+    {"tool": "minizinc-chuffed", "family": "independent_a", "count": 21020, "expected": 21020, "correct": true, "seconds": 2.56, "threads": 1, "note": "flattening 1.2 s not included; search input_order; fzn solver exit 0", "runner": "minizinc-chuffed", "when": "2026-09-25T03:26:26"}
+[03:26:26] minizinc-chuffed on sparse_frozen (cap 30 min)
+    {"tool": "minizinc-chuffed", "family": "sparse_frozen", "count": 737729, "expected": 737729, "correct": true, "seconds": 78.567, "threads": 1, "note": "flattening 0.2 s not included; search input_order; fzn solver exit 0", "runner": "minizinc-chuffed", "when": "2026-09-25T03:27:45"}
+[03:27:45] minizinc-chuffed on v0_static (cap 60 min)
+    {"tool": "minizinc-chuffed", "family": "v0_static", "count": 31206669, "expected": 31206669, "correct": true, "seconds": 3416.494, "threads": 1, "note": "flattening 0.2 s not included; search input_order; fzn solver exit 0", "runner": "minizinc-chuffed", "when": "2026-09-25T04:24:41"}
+[04:24:41] minizinc-chuffed on full (cap 120 min)
+    {"tool": "minizinc-chuffed", "family": "full", "count": null, "expected": 147309433, "correct": null, "seconds": 7200.0, "note": "timed out after 120 min", "runner": "minizinc-chuffed", "when": "2026-09-25T07:00:07"}
