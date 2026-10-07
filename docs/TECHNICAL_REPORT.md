@@ -1,7 +1,9 @@
 # binary-solver: the algorithm and its implementation
 
 *Technical report, September 2026.  Companion to the source in `src/`; section references name the file that
-implements what is described.*
+implements what is described.  `tools/reference_solver.py` is the same algorithm in plain Python, without the
+parallel decomposition and with the classifiers evaluated directly; reading it alongside Section 2 is the quickest
+way in.*
 
 ## 1. The problem
 

@@ -21,6 +21,7 @@ classification of the class and the computationally universal rule *Domino*); th
 | `src/model.hpp`, `search.hpp`, `properties.hpp`, `cli.hpp`, `output.hpp` | header-only modules of the solver: the equation-file grammar and the `Model`; the `SearchSystem` (read-only search form of a model) and the `WorkerState` (assignment, fixpoint propagation on row slacks, undo); classifier systems compiled into per-solution checks (union–find with parity); command line; per-thread counters and buffers, the `CPM1` file and the JSON metadata — each file starts with a description of what it does and why |
 | `build.sh` | build wrapper (macOS: Apple clang with Homebrew `libomp`, or `CXX=g++-16` for Homebrew GCC; Linux: `g++`) |
 | `tools/generate_functional_equation_system.py` | compiles a `.func` identity file (written with `f(...)`) into a sparse equation system (instantiation over all 2^9 assignments, substitution of fixed values, deduplication) |
+| `tools/reference_solver.py` | the same algorithm in about 200 lines of plain Python (no parallelism, classifiers evaluated directly), written to be read: parse, slacks, propagation to a fixpoint, trail-based undo, static order; `tests/test_reference_solver.py` checks it against brute force and against the C++ solver record by record; 21,020 rules in 4 s and 737,729 in 47 s on one core (the full class would take about three hours) |
 | `tools/catalog.py` | Python reader for both output formats (hex tables, property masks, catalogue indices) |
 | `tools/decode_solutions.py` | text dump of solution files |
 | `identities/` | 66 identity files: the number-conservation identity and the classifier families (symmetries, totalistic classes, monotonicity, permutivity, single-site irrelevance, one-particle / one-hole microdynamics); see `identities/README.md` |
@@ -73,7 +74,7 @@ depend on the north-west cell.
    relation between truth-table entries `x_w = f(w)`, `w` = the window read as a 9-bit integer.  Fixed values
    (`f(0…0)=0`, `f(1…1)=1`) are substituted, duplicates removed.  The NCCA identity (a local flux form of
    number conservation, see `docs/EQUATIONS.md`) gives 399 equations over the 510 remaining unknowns.
-2. **Enumeration** (`src/solve_omp_opt.cpp`, `src/search.hpp`).  A depth-first search assigns the Boolean unknowns
+2. **Enumeration** (`src/solve_omp_opt.cpp`, `src/search.hpp`; the readable version is `tools/reference_solver.py`).  A depth-first search assigns the Boolean unknowns
    in a static order (most constrained first).  Every row keeps two *slacks*: how far its right-hand side is above
    the least and below the most that its unassigned part can still contribute; an assignment lowers exactly one
    slack of every row it touches, a negative slack prunes the branch, and a slack smaller than a coefficient forces
