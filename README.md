@@ -22,6 +22,7 @@ classification of the class and the computationally universal rule *Domino*); th
 | `build.sh` | build wrapper (macOS: Apple clang with Homebrew `libomp`, or `CXX=g++-16` for Homebrew GCC; Linux: `g++`) |
 | `tools/generate_functional_equation_system.py` | compiles a `.func` identity file (written with `f(...)`) into a sparse equation system (instantiation over all 2^9 assignments, substitution of fixed values, deduplication) |
 | `tools/reference_solver.py` | the same algorithm in about 200 lines of plain Python (no parallelism, classifiers evaluated directly), written to be read: parse, slacks, propagation to a fixpoint, trail-based undo, static order; `tests/test_reference_solver.py` checks it against brute force and against the C++ solver record by record; 21,020 rules in 4 s and 737,729 in 47 s on one core (the full class would take about three hours) |
+| `tools/reversibility_screen.py` | reproduces the small-torus reversibility screening of the enumeration paper: builds a projection class with the solver and tests every rule for injectivity on the 2×3/3×2, 3×3 and 2×4/4×2 tori, printing the reduction sequence (40,810,505 → 98,143 → 5 → 1 for the class (Id,Id); 80,633 → 2,545 → 5 → 1 for (Sl,Id)) and the surviving tables |
 | `tools/sort_catalogue.py` | puts a `CPM1` file into the canonical order (increasing 512-bit table value), in which two independent runs give byte-identical files; the published catalogue is in this order |
 | `tools/catalog.py` | Python reader for both output formats (hex tables, property masks, catalogue indices) |
 | `tools/decode_solutions.py` | text dump of solution files |
@@ -108,8 +109,9 @@ slower (not tested).
 
 About 9 million rules per second on the full class.  For comparison, the best general-purpose tool given the same
 equations (Gecode through MiniZinc) enumerates the class in 21.7 min single-threaded and the exact model counter
-sharpSAT-td counts it in 8.1 min, while CP-SAT, SCIP, Chuffed and blocking-clause SAT/SMT enumeration do not finish
-the 31-million-rule subfamily within an hour (`docs/COMPARISON.md`).  On a second machine — Lenovo laptop, AMD Ryzen 7 PRO 250
+sharpSAT-td counts it in 8.1 min, Chuffed needs an hour for the 31-million-rule subfamily and does not finish the class
+in two, and CP-SAT, SCIP and blocking-clause SAT/SMT enumeration do not finish that subfamily within an hour
+(`docs/COMPARISON.md`).  On a second machine — Lenovo laptop, AMD Ryzen 7 PRO 250
 (8 cores, 16 threads), 32 GB, Ubuntu 26.04, GCC 15.2, mains power — the same runs take 19.5 s (full class), 30.9 s
 (panel), 3.7 s (isolated cell static) and 0.01 s.  The complete catalogue (147,309,433 records with the 19-property masks, canonical order, one zstd file of 619 MB,
 9.9 GB uncompressed) is published separately \[Zenodo record to be added\]; regenerating it takes the solver about

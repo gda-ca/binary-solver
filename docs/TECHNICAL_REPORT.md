@@ -77,15 +77,18 @@ So every occurrence of a variable in a row carries two constants — the magnitu
 the value 0 (`Occurrence::side_of_zero`, which is 1 for a positive coefficient) — and the update for value $v$ is
 `slack[side_of_zero ^ v] -= magnitude`, branch-free.  Undo is the same with `+=`.
 
-**Lemma 2 (forcing).**  For $i \in U$ the value $v$ admits no completion of the row iff $|c_i|$ exceeds the slack
-that $v$ would consume (Lemma 1).  If both values are impossible the row is violated; if exactly one is, the other
-is forced.
+**Lemma 2 (exclusion).**  For $i \in U$, if $|c_i|$ exceeds the slack that the value $v$ would consume (Lemma 1), then
+$v$ admits no completion of the row.  Hence if both values are excluded the row is violated, and if exactly one is,
+the other is forced.
 
-*Proof.*  After the assignment the row is satisfiable iff both slacks are still non-negative; only one changed.
-$\square$
+*Proof.*  After the assignment that slack is negative, and a row with a negative slack has no completion.  $\square$
 
-**Corollary 3 (when a row can force).**  Let $\mu = \max_{i} |c_i|$ over the row.  If $\sigma_0 \ge \mu$ and
-$\sigma_1 \ge \mu$ then no variable of the row is forced and the row is not violated.  Hence a row needs to be
+The converse fails: the interval $[N, P]$ only bounds the attainable sums, which may have gaps ($2x + 2y + z = 2$ has
+slacks $(2, 3)$ at the root, yet $z = 0$ is forced; $2x + 2y + 2z = 3$ has slacks $(3, 3)$ and no solution).  So the
+rule is a sound but incomplete propagator; completeness of the enumeration (Section 2.4) does not depend on it.
+
+**Corollary 3 (when the rule can fire).**  Let $\mu = \max_{i} |c_i|$ over the row.  If $\sigma_0 \ge \mu$ and
+$\sigma_1 \ge \mu$ then Lemma 2 excludes no value and detects no conflict in the row.  Hence a row needs to be
 examined only when one of its slacks has just dropped below $\mu$.
 
 This is the filter in `WorkerState::assign`: a row touched by an assignment is queued for propagation only if the
@@ -99,9 +102,9 @@ slacks are at least $\mu$, stop (Corollary 3); otherwise visit the unassigned te
 return failure on a violated row, assign a forced value (which updates the slacks of *this* row live and may queue
 *other* rows) and remember that something changed; repeat the pass while something changed.  A row is marked "in
 the queue" only while it is actually in the queue, so a row whose slack drops again after it has been examined is
-queued again.  When the queue is empty the state is at a **fixpoint of single-row bounds reasoning**: no row is
-violated and no row alone forces any of its unassigned variables (this is bounds consistency of each linear
-equality, in constraint-programming terms).  The unit tests check this invariant at every node of the search on
+queued again.  When the queue is empty the state is at a **fixpoint of the exclusion rule**: no row has a negative slack and
+Lemma 2 excludes no further value in any row (bounds consistency of each linear equality, in constraint-programming
+terms).  The unit tests check this invariant at every node of the search on
 hundreds of random systems (`tests/unit_tests.cpp`, `at_fixpoint`).
 
 The predecessor of this solver queued each row *at most once per search node*: a row modified after it had been
@@ -167,7 +170,7 @@ failed), hence $T = 0$: the row is satisfied.  Implications are followed eagerly
 leaf satisfies them as well.  Nothing in the fixpoint machinery is needed for soundness — a leaf is checked by the
 slacks alone.
 
-*Completeness.*  The search only ever discards a value for a variable when Lemma 2 proves that no completion of some
+*Completeness.*  The search only ever discards a value for a variable when Lemma 2 shows that no completion of some
 single row admits it, or when an implication forces the opposite value.  Every branching node tries both values.
 Hence every solution is reached exactly once (assignments are made along a unique root-to-leaf path determined by
 the solution's values).

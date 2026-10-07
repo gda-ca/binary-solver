@@ -47,7 +47,7 @@ Total base solutions 147,309,433; elapsed 26 s (12 threads, Apple M2 Max, idle; 
 | totalistic | 0 |
 | von_neumann | 9 |
 
-The nine rigid translations are the only rules with the full symmetries; the 1,447 black–white symmetric rules and
+Only the identity has the full symmetry of the square (it is the only rule invariant under both axis reflections, and the only one invariant under both diagonal reflections); the 1,447 black–white symmetric rules and
 the 2,667 rules with one axis reflection are the largest symmetric subclasses.  No rule of the class is totalistic;
 the 144 centre-blind rules, the 9 von Neumann rules and the 9 diagonal-only rules agree with the neighbourhood-subset
 counts below (`independent_u`, `von_neumann`, `diagonal_von_neumann`), and each of these counts is reproduced by

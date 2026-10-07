@@ -86,7 +86,7 @@ top of the earlier independent Python solver of D. Falkiewicz.  ApproxMC's estim
 * **Counting.**  sharpSAT-td is remarkable: it counts the full class exactly in 8.1 min from a CNF that has no
   knowledge of the problem, and it is the *second* independent confirmation of 147,309,433 in this table (its time
   is dominated by finding a good decomposition, which is why the smallest family takes it longer than the largest).
-  ApproxMC's estimates are within 3% on the two large families in 3 min.  SCIP's `count` handles 737,729 rules in
+  ApproxMC's estimates are within 2.5% on the two large families in 3 min (observed error; its guarantee is a factor 1.8 with probability 0.8).  SCIP's `count` handles 737,729 rules in
   2.8 min but not 31 M in an hour.  None of the counters can classify or write the rules, which is what the
   enumeration is for.
 * **Fairness.**  Every tool was used through its standard interface with a straightforward model; the one
