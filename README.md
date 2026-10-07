@@ -22,6 +22,7 @@ classification of the class and the computationally universal rule *Domino*); th
 | `build.sh` | build wrapper (macOS: Apple clang with Homebrew `libomp`, or `CXX=g++-16` for Homebrew GCC; Linux: `g++`) |
 | `tools/generate_functional_equation_system.py` | compiles a `.func` identity file (written with `f(...)`) into a sparse equation system (instantiation over all 2^9 assignments, substitution of fixed values, deduplication) |
 | `tools/reference_solver.py` | the same algorithm in about 200 lines of plain Python (no parallelism, classifiers evaluated directly), written to be read: parse, slacks, propagation to a fixpoint, trail-based undo, static order; `tests/test_reference_solver.py` checks it against brute force and against the C++ solver record by record; 21,020 rules in 4 s and 737,729 in 47 s on one core (the full class would take about three hours) |
+| `tools/sort_catalogue.py` | puts a `CPM1` file into the canonical order (increasing 512-bit table value), in which two independent runs give byte-identical files; the published catalogue is in this order |
 | `tools/catalog.py` | Python reader for both output formats (hex tables, property masks, catalogue indices) |
 | `tools/decode_solutions.py` | text dump of solution files |
 | `identities/` | 66 identity files: the number-conservation identity and the classifier families (symmetries, totalistic classes, monotonicity, permutivity, single-site irrelevance, one-particle / one-hole microdynamics); see `identities/README.md` |
@@ -110,7 +111,9 @@ equations (Gecode through MiniZinc) enumerates the class in 21.7 min single-thre
 sharpSAT-td counts it in 8.1 min, while CP-SAT, SCIP, Chuffed and blocking-clause SAT/SMT enumeration do not finish
 the 31-million-rule subfamily within an hour (`docs/COMPARISON.md`).  On a second machine — Lenovo laptop, AMD Ryzen 7 PRO 250
 (8 cores, 16 threads), 32 GB, Ubuntu 26.04, GCC 15.2, mains power — the same runs take 19.5 s (full class), 30.9 s
-(panel), 3.7 s (isolated cell static) and 0.01 s.  `tests/benchmark.sh [OTHER_SOLVER]` reproduces this table
+(panel), 3.7 s (isolated cell static) and 0.01 s.  The complete catalogue (147,309,433 records with the 19-property masks, canonical order, one zstd file of 619 MB,
+9.9 GB uncompressed) is published separately \[Zenodo record to be added\]; regenerating it takes the solver about
+30 s, sorting it (`tools/sort_catalogue.py`) another five minutes.  `tests/benchmark.sh [OTHER_SOLVER]` reproduces this table
 (about a minute; with the path to another build of the solver as argument, the count-only runs are repeated with it
 back-to-back).
 
