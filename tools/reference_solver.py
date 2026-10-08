@@ -14,12 +14,13 @@ The idea.  Depth-first search assigns the unknowns one by one.  For each equatio
 *slacks*, that say how much room the equation still has on either side:
     lo = (right-hand side minus the assigned part) - (least the unassigned part can contribute)
     hi = (most the unassigned part can contribute) - (right-hand side minus the assigned part)
-The equation can still be satisfied iff lo >= 0 and hi >= 0.  Assigning a value to an unknown of the equation
+The equation can still be satisfied only if lo >= 0 and hi >= 0 (the bounds may leave gaps; the test is sound but
+not complete).  Assigning a value to an unknown of the equation
 lowers exactly one of the two slacks by the absolute value of its coefficient: for a positive coefficient the
 value 1 lowers lo and the value 0 lowers hi, for a negative coefficient it is the other way round.  Hence
     - a negative slack means the branch is dead,
     - if |c| exceeds the slack that a value would consume, that value is impossible and the other one is forced.
-After every assignment all forced values are propagated until nothing more is forced; on the systems this solver
+After every assignment the values forced by this test are propagated until it forces nothing more; on the systems this solver
 was written for, that leaves almost no dead branches, so the search tree has about two nodes per solution.
 
 Usage:  reference_solver.py BASE.txt [--property NAME=FILE]... [--count-only] [--out FILE] [--limit N]

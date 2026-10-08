@@ -5,13 +5,14 @@
 //   T = rhs - sum_{i in A} c_i x_i        (what the unassigned part still has to contribute),
 //   N = sum_{i in U, c_i < 0} c_i         (the least the unassigned part can contribute),
 //   P = sum_{i in U, c_i > 0} c_i         (the most).
-// The row can still be satisfied iff N <= T <= P.  The state keeps the two slacks
+// The row can still be satisfied only if N <= T <= P (the interval bounds the attainable sums, which may have gaps).
+// The state keeps the two slacks
 //   slack[0] = T - N   and   slack[1] = P - T,
-// both non-negative iff the row is satisfiable, with slack[0] + slack[1] = sum_{i in U} |c_i|.  Assigning x_i moves
+// both non-negative whenever the row is still satisfiable, with slack[0] + slack[1] = sum_{i in U} |c_i|.  Assigning x_i moves
 // exactly one slack down by |c_i|:  the value 0 consumes slack[1] if c_i > 0 and slack[0] if c_i < 0, the value 1
 // consumes the other one ("side_of_zero" of an Occurrence is the slack consumed by the value 0).  A value is
-// impossible for x_i iff |c_i| exceeds the slack it would consume; if both values are impossible the row is
-// violated, if exactly one is, the other is forced.  A row can force nothing while both slacks are at least the
+// impossible for x_i if |c_i| exceeds the slack it would consume (a sufficient test, not a complete one); if this
+// excludes both values the row is violated, if it excludes exactly one, the other is forced.  The test cannot fire while both slacks are at least the
 // largest |c| in the row, so only rows whose slack dropped below it are queued for propagation.
 //
 // Propagation (WorkerState::propagate) runs to a fixpoint: a row is re-queued whenever one of its slacks drops

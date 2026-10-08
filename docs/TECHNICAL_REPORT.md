@@ -50,14 +50,14 @@ $U$ the unassigned ones.  Write
 
 $$T = b - \sum_{i\in A} c_i x_i,\qquad N = \sum_{i\in U,\ c_i<0} c_i,\qquad P = \sum_{i\in U,\ c_i>0} c_i .$$
 
-$T$ is what the unassigned part still has to contribute, $[N, P]$ is the exact range of values the unassigned part
-can take (every subset of the positive coefficients can be switched on independently of every subset of the negative
-ones), so the row is *satisfiable by some completion* iff $N \le T \le P$.  The solver stores neither $T$ nor
+$T$ is what the unassigned part still has to contribute and $[N, P]$ bounds the values it can take (the attainable
+sums lie in this interval but may leave gaps in it, e.g. $\{0, 2, 4\}$ for $2x + 2y$), so the row is satisfiable by
+some completion *only if* $N \le T \le P$.  The solver stores neither $T$ nor
 $N, P$ but the two slacks
 
 $$\sigma_0 = T - N \ \ (\text{"lo"}),\qquad \sigma_1 = P - T \ \ (\text{"hi"}),$$
 
-with $\sigma_0, \sigma_1 \ge 0$ iff the row is satisfiable, and the invariant
+both non-negative whenever the row is still satisfiable (the converse can fail), and the invariant
 $\sigma_0 + \sigma_1 = P - N = \sum_{i\in U} |c_i|$.
 
 **Lemma 1 (assignment).**  Assigning $x_i = v$ for $i \in U$ decreases exactly one slack, by $|c_i|$, and leaves the
