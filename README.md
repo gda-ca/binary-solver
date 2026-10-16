@@ -113,8 +113,8 @@ sharpSAT-td counts it in 8.1 min, Chuffed needs an hour for the 31-million-rule 
 in two, and CP-SAT, SCIP and blocking-clause SAT/SMT enumeration do not finish that subfamily within an hour
 (`docs/COMPARISON.md`).  On a second machine — Lenovo laptop, AMD Ryzen 7 PRO 250
 (8 cores, 16 threads), 32 GB, Ubuntu 26.04, GCC 15.2, mains power — the same runs take 19.5 s (full class), 30.9 s
-(panel), 3.7 s (isolated cell static) and 0.01 s.  The complete catalogue (147,309,433 records with the 19-property masks, canonical order, one zstd file of 619 MB,
-9.9 GB uncompressed) is published separately \[Zenodo record to be added\]; regenerating it takes the solver about
+(panel), 3.7 s (isolated cell static) and 0.01 s.  The complete catalogue (147,309,433 records with the 19-property masks, canonical order, one xz-compressed tar
+archive of 476 MB, 9.9 GB uncompressed) is published on Zenodo, <https://doi.org/10.5281/zenodo.23415094>; regenerating it takes the solver about
 30 s, sorting it (`tools/sort_catalogue.py`) another five minutes.  `tests/benchmark.sh [OTHER_SOLVER]` reproduces this table
 (about a minute; with the path to another build of the solver as argument, the count-only runs are repeated with it
 back-to-back).
