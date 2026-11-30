@@ -139,9 +139,8 @@ and was the first to obtain the total number of binary Moore NCCAs, 147,309,433.
 independently from the ground up and reproduces exactly the same number — much faster — which is the strongest
 check on both.
 
-Developed by Witold Bołt within the *int-solver* research project on binary Moore number-conserving cellular
-automata (2026).  The code was co-authored by AI assistants — OpenAI ChatGPT and Codex and Anthropic Claude — in
+The code was co-authored by AI assistants — OpenAI ChatGPT and Codex and Anthropic Claude — in
 interactive sessions: they drafted the solver and the tooling, which were then developed, tested and validated
-iteratively; every count was cross-checked as described in `docs/RESULTS.md`.  The count 147,309,433 was reproduced with an independently constructed equation system and, in the
-structural paper, recounted exactly from the de Bruijn-graph orientation structure of the class.  If you use the
-solver or the catalogue, please cite the papers listed in `CITATION.cff` (to be updated on publication).  License: MIT.
+iteratively; every count was cross-checked as described in `docs/RESULTS.md`. 
+
+If you use the solver or the catalogue, please contact the authors for a citation - the relevant paper is currently under review in AIP's Chaos.
